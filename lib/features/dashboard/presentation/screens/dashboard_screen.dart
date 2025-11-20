@@ -8,45 +8,302 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dashboardControllerProvider);
-
-    if (state.isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
+    final colorScheme = Theme.of(context).colorScheme;
+    final size = MediaQuery.of(context).size;
+    final isTablet = size.width > 600;
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Dashboard")),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _card("Total Products", state.totalProducts.toString()),
-            _card("Low Stock Items", state.lowStockProducts.toString()),
-            _card("Product With Most Stock",
-                state.mostStockedProduct?.name ?? "None"),
-            _card("Product With Lowest Stock",
-                state.lowestStockProduct?.name ?? "None"),
-          ],
+      appBar: AppBar(
+        title: const Text("Inventory Ibero"),
+        centerTitle: true,
+        backgroundColor: colorScheme.primaryContainer,
+        foregroundColor: colorScheme.onPrimaryContainer,
+        actions: [
+          // Placeholder for user avatar
+          Padding(
+            padding: const EdgeInsets.only(right: 12.0),
+            child: CircleAvatar(
+              radius: 18,
+              backgroundColor: colorScheme.primary,
+              child: Icon(
+                Icons.person,
+                color: colorScheme.onPrimary,
+                size: 20,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: state.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : CustomScrollView(
+              slivers: [
+                // Header Section
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(isTablet ? 32.0 : 24.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Welcome back,",
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "Asset Overview",
+                          style: Theme.of(context)
+                              .textTheme
+                              .displaySmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: colorScheme.primary,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                
+                // Stats Grid
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: isTablet ? 32 : 16),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: isTablet ? 250 : 200,
+                      mainAxisSpacing: 16,
+                      crossAxisSpacing: 16,
+                      childAspectRatio: 1.0,
+                    ),
+                    delegate: SliverChildListDelegate([
+                      _DashboardCard(
+                        title: "Total Assets",
+                        value: state.totalAssets.toString(),
+                        icon: Icons.inventory_2_outlined,
+                        color: Colors.blue,
+                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                      ),
+                      _DashboardCard(
+                        title: "Assigned",
+                        value: state.assignedAssets.toString(),
+                        icon: Icons.person_outline,
+                        color: Colors.orange,
+                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                      ),
+                      _DashboardCard(
+                        title: "Available",
+                        value: state.availableAssets.toString(),
+                        icon: Icons.check_circle_outline,
+                        color: Colors.green,
+                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                      ),
+                      _DashboardCard(
+                        title: "Maintenance",
+                        value: state.maintenanceAssets.toString(),
+                        icon: Icons.build_circle_outlined,
+                        color: Colors.red,
+                        isAlert: state.maintenanceAssets > 0,
+                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                      ),
+                    ]),
+                  ),
+                ),
+                
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                
+                // Quick Actions Section
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: isTablet ? 32 : 16),
+                    child: Text(
+                      "Quick Actions",
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                  ),
+                ),
+                
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                
+                // Action Cards
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: isTablet ? 32 : 16),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      _ActionCard(
+                        title: "Manage Assets",
+                        subtitle: "View, add, update, and delete assets",
+                        icon: Icons.list_alt,
+                        color: colorScheme.primary,
+                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                      ),
+                      const SizedBox(height: 12),
+                      _ActionCard(
+                        title: "Generate Report",
+                        subtitle: "Export asset inventory report",
+                        icon: Icons.description_outlined,
+                        color: colorScheme.tertiary,
+                        onTap: () {
+                          // TODO: Implement report generation
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Report generation coming soon')),
+                          );
+                        },
+                      ),
+                    ]),
+                  ),
+                ),
+                
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
+            ),
+    );
+  }
+}
+
+class _DashboardCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final bool isAlert;
+  final VoidCallback? onTap;
+
+  const _DashboardCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+    this.isAlert = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
+    return Card(
+      elevation: 2,
+      shadowColor: Colors.black12,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 32),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                value,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: isAlert ? theme.colorScheme.error : theme.colorScheme.onSurface,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _card(String title, String value) {
+class _ActionCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ActionCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(title,
-                style:
-                const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            Text(value, style: const TextStyle(fontSize: 16)),
-          ],
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  color: theme.colorScheme.onPrimary,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );

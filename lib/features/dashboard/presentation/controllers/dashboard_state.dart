@@ -1,43 +1,42 @@
 import 'package:equatable/equatable.dart';
-import '../../../products/domain/entities/product.dart';
 
 class DashboardState extends Equatable {
-  final int totalProducts;
-  final int lowStockProducts;
-  final Product? mostStockedProduct;
-  final Product? lowestStockProduct;
+  final int totalAssets;
+  final int assignedAssets;
+  final int availableAssets;
+  final int maintenanceAssets;
   final bool isLoading;
 
   const DashboardState({
-    this.totalProducts = 0,
-    this.lowStockProducts = 0,
-    this.mostStockedProduct,
-    this.lowestStockProduct,
+    this.totalAssets = 0,
+    this.assignedAssets = 0,
+    this.availableAssets = 0,
+    this.maintenanceAssets = 0,
     this.isLoading = true,
   });
 
   DashboardState copyWith({
-    int? totalProducts,
-    int? lowStockProducts,
-    Product? mostStockedProduct,
-    Product? lowestStockProduct,
+    int? totalAssets,
+    int? assignedAssets,
+    int? availableAssets,
+    int? maintenanceAssets,
     bool? isLoading,
   }) {
     return DashboardState(
-      totalProducts: totalProducts ?? this.totalProducts,
-      lowStockProducts: lowStockProducts ?? this.lowStockProducts,
-      mostStockedProduct: mostStockedProduct ?? this.mostStockedProduct,
-      lowestStockProduct: lowestStockProduct ?? this.lowestStockProduct,
+      totalAssets: totalAssets ?? this.totalAssets,
+      assignedAssets: assignedAssets ?? this.assignedAssets,
+      availableAssets: availableAssets ?? this.availableAssets,
+      maintenanceAssets: maintenanceAssets ?? this.maintenanceAssets,
       isLoading: isLoading ?? this.isLoading,
     );
   }
 
   @override
   List<Object?> get props => [
-    totalProducts,
-    lowStockProducts,
-    mostStockedProduct,
-    lowestStockProduct,
-    isLoading,
-  ];
+        totalAssets,
+        assignedAssets,
+        availableAssets,
+        maintenanceAssets,
+        isLoading,
+      ];
 }

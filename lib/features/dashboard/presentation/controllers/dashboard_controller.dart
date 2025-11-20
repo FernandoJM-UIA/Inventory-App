@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../products/domain/entities/product.dart';
+import '../../../assets/domain/entities/asset.dart';
+import '../../../assets/presentation/providers/asset_providers.dart';
 import './dashboard_state.dart';
-import '../../../products/presentation/providers/products_stream_provider.dart';
 
 class DashboardController extends StateNotifier<DashboardState> {
   final Ref ref;
@@ -11,39 +11,42 @@ class DashboardController extends StateNotifier<DashboardState> {
   }
 
   void _init() {
-    ref.listen<AsyncValue<List<Product>>>(
-      productsStreamProvider,
-          (prev, next) {
-        next.whenData((products) {
-          _calculateStats(products);
+    // Listen to the stream of assets and update stats automatically
+    ref.listen<AsyncValue<List<Asset>>>(
+      assetsStreamProvider,
+      (prev, next) {
+        next.whenData((assets) {
+          _calculateStats(assets);
         });
       },
+      fireImmediately: true,
     );
   }
 
-  void _calculateStats(List<Product> products) {
-    if (products.isEmpty) {
+  void _calculateStats(List<Asset> assets) {
+    if (assets.isEmpty) {
       state = state.copyWith(
-        totalProducts: 0,
-        lowStockProducts: 0,
-        mostStockedProduct: null,
-        lowestStockProduct: null,
+        totalAssets: 0,
+        assignedAssets: 0,
+        availableAssets: 0,
+        maintenanceAssets: 0,
         isLoading: false,
       );
       return;
     }
 
-    final sortedByStock = [...products]
-      ..sort((a, b) => b.currentStock.compareTo(a.currentStock));
-
-    final lowStockCount =
-        products.where((p) => p.currentStock <= p.minStockAlert).length;
+    final assignedCount =
+        assets.where((a) => a.status == AssetStatus.assigned).length;
+    final availableCount =
+        assets.where((a) => a.status == AssetStatus.available).length;
+    final maintenanceCount =
+        assets.where((a) => a.status == AssetStatus.maintenance).length;
 
     state = state.copyWith(
-      totalProducts: products.length,
-      lowStockProducts: lowStockCount,
-      mostStockedProduct: sortedByStock.first,
-      lowestStockProduct: sortedByStock.last,
+      totalAssets: assets.length,
+      assignedAssets: assignedCount,
+      availableAssets: availableCount,
+      maintenanceAssets: maintenanceCount,
       isLoading: false,
     );
   }
