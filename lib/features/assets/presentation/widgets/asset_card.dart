@@ -19,9 +19,8 @@ class AssetCard extends StatelessWidget {
         return Colors.green;
       case AssetStatus.assigned:
         return Colors.orange;
-      case AssetStatus.damaged:
       case AssetStatus.maintenance:
-      case AssetStatus.retired:
+      case AssetStatus.writtenOff:
         return Colors.red;
     }
   }
@@ -35,7 +34,7 @@ class AssetCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.withOpacity(0.2)),
+        side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
       ),
       child: InkWell(
         onTap: onTap,
@@ -85,9 +84,9 @@ class AssetCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.1),
+                      color: statusColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: statusColor.withOpacity(0.2)),
+                      border: Border.all(color: statusColor.withValues(alpha: 0.2)),
                     ),
                     child: Text(
                       asset.status.name.toUpperCase(),

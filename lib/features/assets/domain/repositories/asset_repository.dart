@@ -1,18 +1,11 @@
+import '../../../../core/errors/failures.dart';
 import '../entities/asset.dart';
+import '../entities/asset_history_log.dart';
 
 abstract class AssetRepository {
-  /// Stream of all assets
-  Stream<List<Asset>> watchAllAssets();
-
-  /// Get all assets once
-  Future<List<Asset>> getAllAssets();
-
-  /// Add a new asset
+  Future<List<Asset>> getAssets();
   Future<void> addAsset(Asset asset);
-
-  /// Update an existing asset
   Future<void> updateAsset(Asset asset);
-
-  /// Delete an asset by ID
-  Future<void> deleteAsset(String id);
+  Future<List<AssetHistoryLog>> getAssetHistory(String assetId);
+  Future<void> logHistory(AssetHistoryLog log);
 }

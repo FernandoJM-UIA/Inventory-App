@@ -1,10 +1,12 @@
 import 'dart:async';
 import '../../domain/entities/asset.dart';
+import '../../domain/entities/asset_history_log.dart';
 import '../../domain/repositories/asset_repository.dart';
 
 class AssetRepositoryMock implements AssetRepository {
   final _controller = StreamController<List<Asset>>.broadcast();
   final List<Asset> _assets = [];
+  final List<AssetHistoryLog> _history = [];
 
   AssetRepositoryMock() {
     _seedMockData();
@@ -17,17 +19,17 @@ class AssetRepositoryMock implements AssetRepository {
     _assets.addAll([
       Asset(
         id: '1',
-        name: 'MacBook Pro M1',
+        name: 'MacBook Pro M4 Pro',
         serialNumber: 'C02G123456',
         uiaNumber: 'UIA-1001',
         sectionId: 'computers',
         locationId: 'lab_1',
-        unitOfMeasure: 'Piece',
+        unitOfMeasureId: 'Piece',
         status: AssetStatus.assigned,
         assignedUserId: 'user_123',
         assignedDate: DateTime.now().subtract(const Duration(days: 30)),
         createdAt: DateTime.now().subtract(const Duration(days: 365)),
-        imageUrl: '',
+        imageUrl: 'https://placehold.co/600x400/png',
         customNotes: 'Assigned to John Doe',
       ),
       Asset(
@@ -37,10 +39,10 @@ class AssetRepositoryMock implements AssetRepository {
         uiaNumber: 'UIA-1002',
         sectionId: 'computers',
         locationId: 'storage_room',
-        unitOfMeasure: 'Piece',
+        unitOfMeasureId: 'Piece',
         status: AssetStatus.available,
         createdAt: DateTime.now().subtract(const Duration(days: 100)),
-        imageUrl: '',
+        imageUrl: 'https://placehold.co/600x400/png',
         customNotes: 'Freshly imaged',
       ),
       Asset(
@@ -50,10 +52,10 @@ class AssetRepositoryMock implements AssetRepository {
         uiaNumber: 'UIA-2001',
         sectionId: 'av_equipment',
         locationId: 'conference_room_a',
-        unitOfMeasure: 'Piece',
+        unitOfMeasureId: 'Piece',
         status: AssetStatus.maintenance,
         createdAt: DateTime.now().subtract(const Duration(days: 500)),
-        imageUrl: '',
+        imageUrl: 'https://placehold.co/600x400/png',
         customNotes: 'Bulb needs replacement',
       ),
       Asset(
@@ -63,10 +65,10 @@ class AssetRepositoryMock implements AssetRepository {
         uiaNumber: 'UIA-3001',
         sectionId: 'networking',
         locationId: 'server_room',
-        unitOfMeasure: 'Piece',
+        unitOfMeasureId: 'Piece',
         status: AssetStatus.available,
         createdAt: DateTime.now().subtract(const Duration(days: 200)),
-        imageUrl: '',
+        imageUrl: 'https://placehold.co/600x400/png',
         customNotes: '',
       ),
       Asset(
@@ -76,10 +78,10 @@ class AssetRepositoryMock implements AssetRepository {
         uiaNumber: 'UIA-4001',
         sectionId: 'furniture',
         locationId: 'office_101',
-        unitOfMeasure: 'Piece',
-        status: AssetStatus.damaged,
+        unitOfMeasureId: 'Piece',
+        status: AssetStatus.maintenance, // Was damaged
         createdAt: DateTime.now().subtract(const Duration(days: 600)),
-        imageUrl: '',
+        imageUrl: 'https://placehold.co/600x400/png',
         customNotes: 'Armrest broken',
       ),
     ]);
@@ -94,13 +96,7 @@ class AssetRepositoryMock implements AssetRepository {
   /// -------------------------
 
   @override
-  Stream<List<Asset>> watchAllAssets() {
-    // Emit current state immediately, then listen to updates
-    return _controller.stream.startWith(List.unmodifiable(_assets));
-  }
-
-  @override
-  Future<List<Asset>> getAllAssets() async {
+  Future<List<Asset>> getAssets() async {
     return List.unmodifiable(_assets);
   }
 
@@ -116,26 +112,18 @@ class AssetRepositoryMock implements AssetRepository {
     if (index != -1) {
       _assets[index] = asset;
       _emit();
+    } else {
+      throw Exception("Asset not found");
     }
   }
 
   @override
-  Future<void> deleteAsset(String id) async {
-    _assets.removeWhere((a) => a.id == id);
-    _emit();
+  Future<List<AssetHistoryLog>> getAssetHistory(String assetId) async {
+    return _history.where((log) => log.assetId == assetId).toList();
   }
-}
 
-// Extension to emit initial value for stream
-extension StreamStartWith<T> on Stream<T> {
-  Stream<T> startWith(T value) => Stream.value(value).concatWith([this]);
-}
-
-extension StreamConcat<T> on Stream<T> {
-  Stream<T> concatWith(Iterable<Stream<T>> other) async* {
-    yield* this;
-    for (var stream in other) {
-      yield* stream;
-    }
+  @override
+  Future<void> logHistory(AssetHistoryLog log) async {
+    _history.add(log);
   }
 }

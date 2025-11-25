@@ -73,12 +73,13 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       uiaNumber: _uiaController.text.trim(),
       sectionId: _selectedSection!,
       locationId: _selectedLocation!,
-      unitOfMeasure: _selectedUnit!,
+      unitOfMeasureId: _selectedUnit!,
       status: _selectedStatus,
       customNotes: _notesController.text.trim(),
       createdAt: widget.existingAsset?.createdAt ?? DateTime.now(),
       assignedUserId: _assignedUserController.text.trim().isEmpty ? null : _assignedUserController.text.trim(),
       assignedDate: widget.existingAsset?.assignedDate ?? (_selectedStatus == AssetStatus.assigned ? DateTime.now() : null),
+      imageUrl: widget.existingAsset?.imageUrl ?? 'https://placehold.co/600x400/png',
     );
 
     try {
@@ -185,7 +186,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                       )),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
-                    value: _selectedSection,
+                    initialValue: _selectedSection,
                     decoration: const InputDecoration(
                       labelText: "Section",
                       border: OutlineInputBorder(),
@@ -197,7 +198,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
-                    value: _selectedLocation,
+                    initialValue: _selectedLocation,
                     decoration: const InputDecoration(
                       labelText: "Location",
                       border: OutlineInputBorder(),
@@ -209,7 +210,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
-                    value: _selectedUnit,
+                    initialValue: _selectedUnit,
                     decoration: const InputDecoration(
                       labelText: "Unit of Measure",
                       border: OutlineInputBorder(),
@@ -229,7 +230,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                       )),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<AssetStatus>(
-                    value: _selectedStatus,
+                    initialValue: _selectedStatus,
                     decoration: const InputDecoration(
                       labelText: "Status",
                       border: OutlineInputBorder(),

@@ -1,77 +1,70 @@
 import '../../domain/entities/asset.dart';
 
-class AssetModel {
-  final String id;
-  final String name;
-  final String serialNumber;
-  final String uiaNumber;
-  final String sectionId;
-  final String locationId;
-  final String unitOfMeasure;
-  final String? assignedUserId;
-  final DateTime? assignedDate;
-  final String imageUrl;
-  final String customNotes;
-  final AssetStatus status;
-  final DateTime createdAt;
-
-  AssetModel({
-    required this.id,
-    required this.name,
-    required this.serialNumber,
-    required this.uiaNumber,
-    required this.sectionId,
-    required this.locationId,
-    required this.unitOfMeasure,
-    this.assignedUserId,
-    this.assignedDate,
-    this.imageUrl = '',
-    this.customNotes = '',
-    this.status = AssetStatus.available,
-    required this.createdAt,
+class AssetModel extends Asset {
+  const AssetModel({
+    required super.id,
+    required super.name,
+    required super.serialNumber,
+    required super.uiaNumber,
+    required super.sectionId,
+    required super.locationId,
+    required super.unitOfMeasureId,
+    required super.status,
+    super.assignedUserId,
+    super.authorizerName,
+    super.assignedDate,
+    super.deadlineDate,
+    required super.imageUrl,
+    required super.createdAt,
+    super.customNotes,
   });
 
-  /// Deserialize from generic Map (Firebase-agnostic)
-  factory AssetModel.fromMap(Map<String, dynamic> data, String id) {
+  factory AssetModel.fromJson(Map<String, dynamic> json) {
     return AssetModel(
-      id: id,
-      name: data['name'] ?? '',
-      serialNumber: data['serial_number'] ?? '',
-      uiaNumber: data['uia_number'] ?? '',
-      sectionId: data['section_id'] ?? '',
-      locationId: data['location_id'] ?? '',
-      unitOfMeasure: data['unit_of_measure'] ?? '',
-      assignedUserId: data['assigned_user_id'],
-      assignedDate: data['assigned_date'] != null 
-          ? DateTime.tryParse(data['assigned_date'].toString())
-          : null,
-      imageUrl: data['image_url'] ?? '',
-      customNotes: data['custom_notes'] ?? '',
+      id: json['id'] ?? '',
+      name: json['name'] ?? '',
+      serialNumber: json['serialNumber'] ?? '',
+      uiaNumber: json['uiaNumber'] ?? '',
+      sectionId: json['sectionId'] ?? '',
+      locationId: json['locationId'] ?? '',
+      unitOfMeasureId: json['unitOfMeasureId'] ?? '',
       status: AssetStatus.values.firstWhere(
-        (e) => e.name == (data['status'] ?? 'available'),
+        (e) => e.toString().split('.').last == json['status'],
         orElse: () => AssetStatus.available,
       ),
-      createdAt: data['created_at'] != null
-          ? DateTime.tryParse(data['created_at'].toString()) ?? DateTime.now()
+      assignedUserId: json['assignedUserId'],
+      authorizerName: json['authorizerName'],
+      assignedDate: json['assignedDate'] != null
+          ? DateTime.parse(json['assignedDate'])
+          : null,
+      deadlineDate: json['deadlineDate'] != null
+          ? DateTime.parse(json['deadlineDate'])
+          : null,
+      imageUrl: json['imageUrl'] ?? '',
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'])
           : DateTime.now(),
+      customNotes: json['customNotes'],
     );
   }
 
-  /// Serialize to generic Map (Firebase-agnostic)
-  Map<String, dynamic> toMap() {
+  Map<String, dynamic> toJson() {
     return {
+      'id': id,
       'name': name,
-      'serial_number': serialNumber,
-      'uia_number': uiaNumber,
-      'section_id': sectionId,
-      'location_id': locationId,
-      'unit_of_measure': unitOfMeasure,
-      'assigned_user_id': assignedUserId,
-      'assigned_date': assignedDate?.toIso8601String(),
-      'image_url': imageUrl,
-      'custom_notes': customNotes,
-      'status': status.name,
-      'created_at': createdAt.toIso8601String(),
+      'serialNumber': serialNumber,
+      'uiaNumber': uiaNumber,
+      'sectionId': sectionId,
+      'locationId': locationId,
+      'unitOfMeasureId': unitOfMeasureId,
+      'status': status.toString().split('.').last,
+      'assignedUserId': assignedUserId,
+      'authorizerName': authorizerName,
+      'assignedDate': assignedDate?.toIso8601String(),
+      'deadlineDate': deadlineDate?.toIso8601String(),
+      'imageUrl': imageUrl,
+      'createdAt': createdAt.toIso8601String(),
+      'customNotes': customNotes,
     };
   }
 
@@ -83,31 +76,15 @@ class AssetModel {
       uiaNumber: entity.uiaNumber,
       sectionId: entity.sectionId,
       locationId: entity.locationId,
-      unitOfMeasure: entity.unitOfMeasure,
-      assignedUserId: entity.assignedUserId,
-      assignedDate: entity.assignedDate,
-      imageUrl: entity.imageUrl,
-      customNotes: entity.customNotes,
+      unitOfMeasureId: entity.unitOfMeasureId,
       status: entity.status,
+      assignedUserId: entity.assignedUserId,
+      authorizerName: entity.authorizerName,
+      assignedDate: entity.assignedDate,
+      deadlineDate: entity.deadlineDate,
+      imageUrl: entity.imageUrl,
       createdAt: entity.createdAt,
-    );
-  }
-
-  Asset toEntity() {
-    return Asset(
-      id: id,
-      name: name,
-      serialNumber: serialNumber,
-      uiaNumber: uiaNumber,
-      sectionId: sectionId,
-      locationId: locationId,
-      unitOfMeasure: unitOfMeasure,
-      assignedUserId: assignedUserId,
-      assignedDate: assignedDate,
-      imageUrl: imageUrl,
-      customNotes: customNotes,
-      status: status,
-      createdAt: createdAt,
+      customNotes: entity.customNotes,
     );
   }
 }

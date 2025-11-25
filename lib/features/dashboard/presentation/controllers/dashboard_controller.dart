@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../assets/domain/entities/asset.dart';
 import '../../../assets/presentation/providers/asset_providers.dart';
+import '../../../assets/presentation/controllers/asset_controller.dart';
 import './dashboard_state.dart';
 
 class DashboardController extends StateNotifier<DashboardState> {
@@ -12,12 +13,16 @@ class DashboardController extends StateNotifier<DashboardState> {
 
   void _init() {
     // Listen to the stream of assets and update stats automatically
-    ref.listen<AsyncValue<List<Asset>>>(
-      assetsStreamProvider,
+    // Listen to the asset controller state
+    ref.listen<AssetState>(
+      assetControllerProvider,
       (prev, next) {
-        next.whenData((assets) {
-          _calculateStats(assets);
-        });
+        if (next is AssetLoaded) {
+          _calculateStats(next.assets);
+        } else if (next is AssetInitial) {
+          // Trigger load if initial
+          ref.read(assetControllerProvider.notifier).loadAssets();
+        }
       },
       fireImmediately: true,
     );

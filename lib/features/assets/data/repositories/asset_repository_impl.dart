@@ -1,42 +1,63 @@
+import '../../../../core/errors/failures.dart';
 import '../../domain/entities/asset.dart';
+import '../../domain/entities/asset_history_log.dart';
 import '../../domain/repositories/asset_repository.dart';
-import '../datasources/asset_firebase_datasource.dart';
+import '../datasources/asset_datasource.dart';
 import '../models/asset_model.dart';
+import '../models/asset_history_log_model.dart';
 
-/// Repository implementation using Firebase datasource
-/// NOTE: Currently UNUSED in mock-only mode
 class AssetRepositoryImpl implements AssetRepository {
-  final AssetFirebaseDataSource dataSource;
+  final AssetDataSource dataSource;
 
-  AssetRepositoryImpl(this.dataSource);
-
-  @override
-  Stream<List<Asset>> watchAllAssets() {
-    return dataSource.watchAssets().map((models) {
-      return models.map((m) => m.toEntity()).toList();
-    });
-  }
+  AssetRepositoryImpl({required this.dataSource});
 
   @override
-  Future<List<Asset>> getAllAssets() async {
-    final models = await dataSource.getAssets();
-    return models.map((m) => m.toEntity()).toList();
+  Future<List<Asset>> getAssets() async {
+    try {
+      final models = await dataSource.getAssets();
+      return models;
+    } catch (e) {
+      throw const ServerFailure('Failed to fetch assets');
+    }
   }
 
   @override
   Future<void> addAsset(Asset asset) async {
-    final model = AssetModel.fromEntity(asset);
-    await dataSource.addAsset(model);
+    try {
+      final model = AssetModel.fromEntity(asset);
+      await dataSource.addAsset(model);
+    } catch (e) {
+      throw const ServerFailure('Failed to add asset');
+    }
   }
 
   @override
   Future<void> updateAsset(Asset asset) async {
-    final model = AssetModel.fromEntity(asset);
-    await dataSource.updateAsset(model);
+    try {
+      final model = AssetModel.fromEntity(asset);
+      await dataSource.updateAsset(model);
+    } catch (e) {
+      throw const ServerFailure('Failed to update asset');
+    }
   }
 
   @override
-  Future<void> deleteAsset(String id) async {
-    await dataSource.deleteAsset(id);
+  Future<List<AssetHistoryLog>> getAssetHistory(String assetId) async {
+    try {
+      final models = await dataSource.getAssetHistory(assetId);
+      return models;
+    } catch (e) {
+      throw const ServerFailure('Failed to fetch asset history');
+    }
+  }
+
+  @override
+  Future<void> logHistory(AssetHistoryLog log) async {
+    try {
+      final model = AssetHistoryLogModel.fromEntity(log);
+      await dataSource.logHistory(model);
+    } catch (e) {
+      throw const ServerFailure('Failed to log history');
+    }
   }
 }

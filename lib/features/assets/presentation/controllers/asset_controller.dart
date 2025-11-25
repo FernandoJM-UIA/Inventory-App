@@ -1,43 +1,62 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/asset.dart';
 import '../../domain/repositories/asset_repository.dart';
-import 'asset_state.dart';
+
+abstract class AssetState {
+  const AssetState();
+  bool get isLoading => this is AssetLoading;
+}
+
+class AssetInitial extends AssetState {
+  const AssetInitial();
+}
+
+class AssetLoading extends AssetState {
+  const AssetLoading();
+}
+
+class AssetLoaded extends AssetState {
+  final List<Asset> assets;
+  const AssetLoaded(this.assets);
+}
+
+class AssetError extends AssetState {
+  final String message;
+  const AssetError(this.message);
+}
 
 class AssetController extends StateNotifier<AssetState> {
-  final AssetRepository repository;
+  final AssetRepository _repository;
 
-  AssetController(this.repository) : super(const AssetState());
+  AssetController(this._repository) : super(const AssetInitial()) {
+    loadAssets();
+  }
+
+  Future<void> loadAssets() async {
+    state = const AssetLoading();
+    try {
+      final assets = await _repository.getAssets();
+      state = AssetLoaded(assets);
+    } catch (e) {
+      state = AssetError(e.toString());
+    }
+  }
 
   Future<void> addAsset(Asset asset) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      await repository.addAsset(asset);
+      await _repository.addAsset(asset);
+      await loadAssets(); // Reload to reflect changes
     } catch (e) {
-      state = state.copyWith(errorMessage: e.toString());
-    } finally {
-      state = state.copyWith(isLoading: false);
+      state = AssetError(e.toString());
     }
   }
 
   Future<void> updateAsset(Asset asset) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      await repository.updateAsset(asset);
+      await _repository.updateAsset(asset);
+      await loadAssets(); // Reload to reflect changes
     } catch (e) {
-      state = state.copyWith(errorMessage: e.toString());
-    } finally {
-      state = state.copyWith(isLoading: false);
-    }
-  }
-
-  Future<void> deleteAsset(String id) async {
-    state = state.copyWith(isLoading: true, errorMessage: null);
-    try {
-      await repository.deleteAsset(id);
-    } catch (e) {
-      state = state.copyWith(errorMessage: e.toString());
-    } finally {
-      state = state.copyWith(isLoading: false);
+      state = AssetError(e.toString());
     }
   }
 }

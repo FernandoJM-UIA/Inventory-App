@@ -1,79 +1,62 @@
-enum AssetStatus {
-  available,
-  assigned,
-  damaged,
-  maintenance,
-  retired,
-}
+import 'package:equatable/equatable.dart';
 
-class Asset {
+enum AssetStatus { available, assigned, maintenance, writtenOff }
+
+class Asset extends Equatable {
   final String id;
-  final String name; // e.g., "MacBook Pro M1"
-
-  // Identification
+  final String name;
   final String serialNumber;
-  final String uiaNumber; // barcode or QR string
-
-  // Categorization
-  final String sectionId; // stored by ID, not text
-  final String locationId; // stored by ID, not text
-  final String unitOfMeasure; // e.g. Unit, Box, Piece
-
-  // Assignment Logic
-  final String? assignedUserId; // null = in storage, uid = assigned
+  final String uiaNumber;
+  final String sectionId;
+  final String locationId;
+  final String unitOfMeasureId;
+  final AssetStatus status;
+  final String? assignedUserId;
+  final String? authorizerName;
   final DateTime? assignedDate;
-
-  // Meta & Visuals
+  final DateTime? deadlineDate;
   final String imageUrl;
-  final String customNotes; // simple String
-  final AssetStatus status; // Available, Assigned, Damaged
   final DateTime createdAt;
 
-  Asset({
+  final String? customNotes;
+
+  const Asset({
     required this.id,
     required this.name,
     required this.serialNumber,
     required this.uiaNumber,
     required this.sectionId,
     required this.locationId,
-    required this.unitOfMeasure,
+    required this.unitOfMeasureId,
+    required this.status,
     this.assignedUserId,
+    this.authorizerName,
     this.assignedDate,
-    this.imageUrl = '',
-    this.customNotes = '',
-    this.status = AssetStatus.available,
+    this.deadlineDate,
+    required this.imageUrl,
     required this.createdAt,
+    this.customNotes,
   });
 
-  Asset copyWith({
-    String? id,
-    String? name,
-    String? serialNumber,
-    String? uiaNumber,
-    String? sectionId,
-    String? locationId,
-    String? unitOfMeasure,
-    String? assignedUserId,
-    DateTime? assignedDate,
-    String? imageUrl,
-    String? customNotes,
-    AssetStatus? status,
-    DateTime? createdAt,
-  }) {
-    return Asset(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      serialNumber: serialNumber ?? this.serialNumber,
-      uiaNumber: uiaNumber ?? this.uiaNumber,
-      sectionId: sectionId ?? this.sectionId,
-      locationId: locationId ?? this.locationId,
-      unitOfMeasure: unitOfMeasure ?? this.unitOfMeasure,
-      assignedUserId: assignedUserId ?? this.assignedUserId,
-      assignedDate: assignedDate ?? this.assignedDate,
-      imageUrl: imageUrl ?? this.imageUrl,
-      customNotes: customNotes ?? this.customNotes,
-      status: status ?? this.status,
-      createdAt: createdAt ?? this.createdAt,
-    );
-  }
+  // Getter for UI compatibility
+  String get unitOfMeasure => unitOfMeasureId;
+
+  @override
+  List<Object?> get props => [
+        id,
+        name,
+        serialNumber,
+        uiaNumber,
+        sectionId,
+        locationId,
+        unitOfMeasureId,
+        status,
+        assignedUserId,
+        authorizerName,
+        assignedDate,
+        deadlineDate,
+        imageUrl,
+        createdAt,
+        customNotes,
+      ];
 }

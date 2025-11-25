@@ -65,11 +65,11 @@ class AssetDetailsScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
-          if (asset.customNotes.isNotEmpty)
+          if (asset.customNotes?.isNotEmpty ?? false)
             _DetailSection(
               title: "Notes",
               children: [
-                Text(asset.customNotes,
+                Text(asset.customNotes!,
                     style: Theme.of(context).textTheme.bodyMedium),
               ],
             ),
@@ -84,9 +84,8 @@ class AssetDetailsScreen extends StatelessWidget {
         return Colors.green;
       case AssetStatus.assigned:
         return Colors.orange;
-      case AssetStatus.damaged:
       case AssetStatus.maintenance:
-      case AssetStatus.retired:
+      case AssetStatus.writtenOff:
         return Colors.red;
     }
   }
@@ -113,7 +112,7 @@ class _DetailSection extends StatelessWidget {
         const SizedBox(height: 12),
         Card(
           elevation: 0,
-          color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.3),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
