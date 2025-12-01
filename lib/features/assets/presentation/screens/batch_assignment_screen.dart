@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
 import 'package:inventory_ibero/features/user_management/presentation/controllers/user_controller.dart';
 import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
 import '../../domain/entities/asset.dart';
 import '../../domain/entities/asset_history_log.dart';
 import '../controllers/asset_controller.dart';
-import '../controllers/history_controller.dart';
 import '../providers/asset_providers.dart';
 
 class BatchAssignmentScreen extends ConsumerStatefulWidget {
@@ -57,15 +55,19 @@ class _BatchAssignmentScreenState extends ConsumerState<BatchAssignmentScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedAssetIds.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select at least one asset')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select at least one asset')),
+        );
+      }
       return;
     }
     if (_selectedUserId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a user')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a user')),
+        );
+      }
       return;
     }
 
@@ -162,7 +164,7 @@ class _BatchAssignmentScreenState extends ConsumerState<BatchAssignmentScreen> {
                       const SizedBox(height: 16),
                       if (userState is UserLoaded)
                         DropdownButtonFormField<String>(
-                          value: _selectedUserId,
+                          initialValue: _selectedUserId,
                           decoration: const InputDecoration(
                             labelText: 'Assign To User',
                             border: OutlineInputBorder(),

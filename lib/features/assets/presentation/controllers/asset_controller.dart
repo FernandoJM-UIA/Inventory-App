@@ -32,10 +32,10 @@ class AssetController extends StateNotifier<AssetState> {
     loadAssets();
   }
 
-  Future<void> loadAssets() async {
+  Future<void> loadAssets({AssetStatus? status, String? locationId}) async {
     state = const AssetLoading();
     try {
-      final assets = await _repository.getAssets();
+      final assets = await _repository.getAssets(status: status, locationId: locationId);
       state = AssetLoaded(assets);
     } catch (e) {
       state = AssetError(e.toString());
@@ -55,6 +55,15 @@ class AssetController extends StateNotifier<AssetState> {
     try {
       await _repository.updateAsset(asset);
       await loadAssets(); // Reload to reflect changes
+    } catch (e) {
+      state = AssetError(e.toString());
+    }
+  }
+
+  Future<void> deleteAsset(String id) async {
+    try {
+      await _repository.deleteAsset(id);
+      await loadAssets();
     } catch (e) {
       state = AssetError(e.toString());
     }

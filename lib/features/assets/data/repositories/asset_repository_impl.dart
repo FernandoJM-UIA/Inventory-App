@@ -12,9 +12,9 @@ class AssetRepositoryImpl implements AssetRepository {
   AssetRepositoryImpl({required this.dataSource});
 
   @override
-  Future<List<Asset>> getAssets() async {
+  Future<List<Asset>> getAssets({AssetStatus? status, String? locationId}) async {
     try {
-      final models = await dataSource.getAssets();
+      final models = await dataSource.getAssets(status: status, locationId: locationId);
       return models;
     } catch (e) {
       throw const ServerFailure('Failed to fetch assets');
@@ -38,6 +38,15 @@ class AssetRepositoryImpl implements AssetRepository {
       await dataSource.updateAsset(model);
     } catch (e) {
       throw const ServerFailure('Failed to update asset');
+    }
+  }
+
+  @override
+  Future<void> deleteAsset(String id) async {
+    try {
+      await dataSource.deleteAsset(id);
+    } catch (e) {
+      throw const ServerFailure('Failed to delete asset');
     }
   }
 

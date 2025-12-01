@@ -96,8 +96,12 @@ class AssetRepositoryMock implements AssetRepository {
   /// -------------------------
 
   @override
-  Future<List<Asset>> getAssets() async {
-    return List.unmodifiable(_assets);
+  Future<List<Asset>> getAssets({AssetStatus? status, String? locationId}) async {
+    return _assets.where((asset) {
+      if (status != null && asset.status != status) return false;
+      if (locationId != null && asset.locationId != locationId) return false;
+      return true;
+    }).toList();
   }
 
   @override
@@ -111,6 +115,34 @@ class AssetRepositoryMock implements AssetRepository {
     final index = _assets.indexWhere((a) => a.id == asset.id);
     if (index != -1) {
       _assets[index] = asset;
+      _emit();
+    } else {
+      throw Exception("Asset not found");
+    }
+  }
+
+  @override
+  Future<void> deleteAsset(String id) async {
+    final index = _assets.indexWhere((a) => a.id == id);
+    if (index != -1) {
+      final asset = _assets[index];
+      _assets[index] = Asset(
+        id: asset.id,
+        name: asset.name,
+        serialNumber: asset.serialNumber,
+        uiaNumber: asset.uiaNumber,
+        sectionId: asset.sectionId,
+        locationId: asset.locationId,
+        unitOfMeasureId: asset.unitOfMeasureId,
+        status: AssetStatus.writtenOff,
+        assignedUserId: null,
+        authorizerName: null,
+        assignedDate: null,
+        deadlineDate: null,
+        imageUrl: asset.imageUrl,
+        createdAt: asset.createdAt,
+        customNotes: asset.customNotes,
+      );
       _emit();
     } else {
       throw Exception("Asset not found");

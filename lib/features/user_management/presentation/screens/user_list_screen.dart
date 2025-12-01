@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
 import 'package:inventory_ibero/features/master_data/presentation/controllers/master_data_controller.dart';
 import 'package:inventory_ibero/features/master_data/presentation/providers/master_data_providers.dart';
 import 'package:inventory_ibero/features/master_data/domain/entities/master_data.dart';
@@ -61,7 +60,6 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
       ),
       body: Column(
         children: [
-          // Filter Bar
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -82,7 +80,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: _selectedDepartmentId,
+                  initialValue: _selectedDepartmentId,
                   decoration: const InputDecoration(
                     labelText: 'Filter by Department',
                     border: OutlineInputBorder(),
@@ -100,7 +98,6 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
               ],
             ),
           ),
-          // User List
           Expanded(
             child: Builder(
               builder: (context) {

@@ -5,7 +5,6 @@ import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
 import 'package:inventory_ibero/features/master_data/presentation/controllers/master_data_controller.dart';
 import 'package:inventory_ibero/features/master_data/presentation/providers/master_data_providers.dart';
 import 'package:inventory_ibero/features/master_data/domain/entities/master_data.dart';
-import '../controllers/user_controller.dart';
 import '../providers/user_providers.dart';
 
 class UserFormScreen extends ConsumerStatefulWidget {
@@ -73,15 +72,13 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         } else {
           await ref.read(userControllerProvider.notifier).createUser(user);
         }
-        if (mounted) {
-          Navigator.pop(context);
-        }
+        if (!mounted) return;
+        Navigator.pop(context);
       } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
-        }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
       }
     }
   }
@@ -133,7 +130,6 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Identity
             Text('Identity', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             Row(
@@ -163,11 +159,10 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Role & Organization
             Text('Organization', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             DropdownButtonFormField<UserRole>(
-              value: _selectedRole,
+              initialValue: _selectedRole,
               decoration: const InputDecoration(labelText: 'Role', border: OutlineInputBorder()),
               items: UserRole.values.map((role) {
                 return DropdownMenuItem(
@@ -179,7 +174,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedDepartment,
+              initialValue: _selectedDepartment,
               decoration: const InputDecoration(labelText: 'Department', border: OutlineInputBorder()),
               items: departments is MasterDataLoaded
                   ? departments.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()
@@ -188,7 +183,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedBuilding,
+              initialValue: _selectedBuilding,
               decoration: const InputDecoration(labelText: 'Building', border: OutlineInputBorder()),
               items: buildings is MasterDataLoaded
                   ? buildings.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()
@@ -197,7 +192,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedLevel,
+              initialValue: _selectedLevel,
               decoration: const InputDecoration(labelText: 'Level', border: OutlineInputBorder()),
               items: levels is MasterDataLoaded
                   ? levels.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()

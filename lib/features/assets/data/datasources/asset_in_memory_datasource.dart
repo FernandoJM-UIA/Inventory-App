@@ -6,7 +6,6 @@ import '../models/asset_history_log_model.dart';
 import 'asset_datasource.dart';
 
 class AssetInMemoryDataSource implements AssetDataSource {
-  // Singleton pattern to ensure data persistence across reloads within the session
   static final AssetInMemoryDataSource _instance = AssetInMemoryDataSource._internal();
   factory AssetInMemoryDataSource() => _instance;
   AssetInMemoryDataSource._internal();
@@ -70,9 +69,15 @@ class AssetInMemoryDataSource implements AssetDataSource {
   ];
 
   @override
-  Future<List<AssetModel>> getAssets() async {
+  Future<List<AssetModel>> getAssets({AssetStatus? status, String? locationId}) async {
     await Future.delayed(const Duration(milliseconds: 500));
-    return List.from(_assets);
+    return _assets.where((asset) {
+      if (status != null && asset.status != status) return false;
+      if (locationId != null && asset.locationId != locationId) return false;
+      // Exclude writtenOff unless specifically asked? 
+      // For now, include all matching filters.
+      return true;
+    }).toList();
   }
 
   @override
@@ -87,6 +92,35 @@ class AssetInMemoryDataSource implements AssetDataSource {
     final index = _assets.indexWhere((a) => a.id == asset.id);
     if (index != -1) {
       _assets[index] = asset;
+    } else {
+      throw Exception("Asset not found");
+    }
+  }
+
+  @override
+  Future<void> deleteAsset(String id) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    final index = _assets.indexWhere((a) => a.id == id);
+    if (index != -1) {
+      final asset = _assets[index];
+      // Soft delete: set status to writtenOff
+      _assets[index] = AssetModel(
+        id: asset.id,
+        name: asset.name,
+        serialNumber: asset.serialNumber,
+        uiaNumber: asset.uiaNumber,
+        sectionId: asset.sectionId,
+        locationId: asset.locationId,
+        unitOfMeasureId: asset.unitOfMeasureId,
+        status: AssetStatus.writtenOff,
+        assignedUserId: null, // Clear assignment
+        authorizerName: null,
+        assignedDate: null,
+        deadlineDate: null,
+        imageUrl: asset.imageUrl,
+        createdAt: asset.createdAt,
+        customNotes: asset.customNotes,
+      );
     } else {
       throw Exception("Asset not found");
     }
