@@ -85,6 +85,50 @@ class MasterDataList extends ConsumerWidget {
     );
   }
 
+  void _showEditDialog(BuildContext context, WidgetRef ref, MasterData item) {
+    final nameController = TextEditingController(text: item.name);
+    final descController = TextEditingController(text: item.description);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Edit ${type.name.toUpperCase()}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Name'),
+            ),
+            TextField(
+              controller: descController,
+              decoration: const InputDecoration(labelText: 'Description'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (nameController.text.isNotEmpty) {
+                ref.read(masterDataControllerProvider(type).notifier).update(
+                      item.id,
+                      nameController.text.trim(),
+                      descController.text.trim(),
+                    );
+                Navigator.pop(context);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(masterDataControllerProvider(type));
@@ -113,11 +157,20 @@ class MasterDataList extends ConsumerWidget {
                   child: ListTile(
                     title: Text(item.name),
                     subtitle: item.description != null ? Text(item.description!) : null,
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.red),
-                      onPressed: () {
-                        ref.read(masterDataControllerProvider(type).notifier).delete(item.id);
-                      },
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit, color: Colors.blue),
+                          onPressed: () => _showEditDialog(context, ref, item),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete, color: Colors.red),
+                          onPressed: () {
+                            ref.read(masterDataControllerProvider(type).notifier).delete(item.id);
+                          },
+                        ),
+                      ],
                     ),
                   ),
                 );

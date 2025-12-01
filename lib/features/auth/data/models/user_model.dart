@@ -8,6 +8,10 @@ class UserModel extends User {
     required super.lastName,
     required super.role,
     super.photoUrl,
+    super.departmentId,
+    super.buildingId,
+    super.levelId,
+    super.isActive,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -21,6 +25,10 @@ class UserModel extends User {
         orElse: () => UserRole.employee,
       ),
       photoUrl: json['photoUrl'],
+      departmentId: json['departmentId'],
+      buildingId: json['buildingId'],
+      levelId: json['levelId'],
+      isActive: json['isActive'] ?? true,
     );
   }
 
@@ -32,6 +40,10 @@ class UserModel extends User {
       'lastName': lastName,
       'role': role.toString().split('.').last,
       'photoUrl': photoUrl,
+      'departmentId': departmentId,
+      'buildingId': buildingId,
+      'levelId': levelId,
+      'isActive': isActive,
     };
   }
 
@@ -43,6 +55,10 @@ class UserModel extends User {
       lastName: user.lastName,
       role: user.role,
       photoUrl: user.photoUrl,
+      departmentId: user.departmentId,
+      buildingId: user.buildingId,
+      levelId: user.levelId,
+      isActive: user.isActive,
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import './../controllers/dashboard_controller_provider.dart';
 import '../../../assets/presentation/screens/asset_list_screen.dart';
 import '../../../master_data/presentation/screens/master_data_screen.dart';
+import '../../../user_management/presentation/screens/user_list_screen.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -134,6 +135,14 @@ class DashboardScreen extends ConsumerWidget {
                         icon: Icons.list_alt,
                         color: colorScheme.primary,
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssetListScreen())),
+                      ),
+                      const SizedBox(height: 12),
+                      _ActionCard(
+                        title: "Manage Users",
+                        subtitle: "Add, edit, and manage employees",
+                        icon: Icons.people,
+                        color: Colors.teal,
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserListScreen())),
                       ),
                       const SizedBox(height: 12),
                       _ActionCard(
@@ -280,7 +289,7 @@ class _ActionCard extends StatelessWidget {
                   size: 28,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

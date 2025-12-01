@@ -1,0 +1,88 @@
+import 'package:inventory_ibero/features/auth/data/models/user_model.dart';
+import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
+
+abstract class UserDataSource {
+  Future<List<UserModel>> getUsers({String? departmentId, String? searchQuery});
+  Future<void> createUser(UserModel user);
+  Future<void> updateUser(UserModel user);
+  Future<void> deleteUser(String id);
+}
+
+class UserMockDataSource implements UserDataSource {
+  static final UserMockDataSource _instance = UserMockDataSource._internal();
+  factory UserMockDataSource() => _instance;
+  UserMockDataSource._internal();
+
+  final List<UserModel> _users = [
+    const UserModel(
+      id: 'usr-100',
+      email: 'alice@example.com',
+      firstName: 'Alice',
+      lastName: 'Engineer',
+      role: UserRole.employee,
+      departmentId: 'dept-001', // Matches MasterData mock
+      buildingId: 'build-101',
+      isActive: true,
+    ),
+    const UserModel(
+      id: 'usr-101',
+      email: 'bob@admin.com',
+      firstName: 'Bob',
+      lastName: 'Manager',
+      role: UserRole.admin,
+      isActive: true,
+    ),
+  ];
+
+  @override
+  Future<List<UserModel>> getUsers({String? departmentId, String? searchQuery}) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    return _users.where((u) {
+      if (!u.isActive) return false;
+      if (departmentId != null && u.departmentId != departmentId) return false;
+      if (searchQuery != null && searchQuery.isNotEmpty) {
+        final query = searchQuery.toLowerCase();
+        return u.firstName.toLowerCase().contains(query) ||
+            u.lastName.toLowerCase().contains(query) ||
+            u.email.toLowerCase().contains(query);
+      }
+      return true;
+    }).toList();
+  }
+
+  @override
+  Future<void> createUser(UserModel user) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    _users.add(user);
+  }
+
+  @override
+  Future<void> updateUser(UserModel user) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    final index = _users.indexWhere((u) => u.id == user.id);
+    if (index != -1) {
+      _users[index] = user;
+    }
+  }
+
+  @override
+  Future<void> deleteUser(String id) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    final index = _users.indexWhere((u) => u.id == id);
+    if (index != -1) {
+      final user = _users[index];
+      _users[index] = UserModel(
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        photoUrl: user.photoUrl,
+        departmentId: user.departmentId,
+        buildingId: user.buildingId,
+        levelId: user.levelId,
+        isActive: false,
+      );
+    }
+  }
+}

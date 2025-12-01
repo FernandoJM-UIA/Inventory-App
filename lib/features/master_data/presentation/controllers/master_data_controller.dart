@@ -57,6 +57,21 @@ class MasterDataController extends StateNotifier<MasterDataState> {
     }
   }
 
+  Future<void> update(String id, String name, String? description) async {
+    try {
+      final updatedItem = MasterData(
+        id: id,
+        type: _type,
+        name: name,
+        description: description,
+      );
+      await _repository.update(updatedItem);
+      await loadItems();
+    } catch (e) {
+      state = MasterDataError(e.toString());
+    }
+  }
+
   Future<void> delete(String id) async {
     try {
       await _repository.delete(id);
