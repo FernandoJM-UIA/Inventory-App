@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import './../controllers/dashboard_controller_provider.dart';
 import '../../../assets/presentation/screens/asset_list_screen.dart';
+import '../../../assets/presentation/screens/batch_assignment_screen.dart';
 import '../../../master_data/presentation/screens/master_data_screen.dart';
 import '../../../user_management/presentation/screens/user_list_screen.dart';
 
@@ -135,6 +136,14 @@ class DashboardScreen extends ConsumerWidget {
                         icon: Icons.list_alt,
                         color: colorScheme.primary,
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssetListScreen())),
+                      ),
+                      const SizedBox(height: 12),
+                      _ActionCard(
+                        title: "Batch Assignment",
+                        subtitle: "Assign multiple assets to a user",
+                        icon: Icons.playlist_add_check,
+                        color: Colors.deepPurple,
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BatchAssignmentScreen())),
                       ),
                       const SizedBox(height: 12),
                       _ActionCard(

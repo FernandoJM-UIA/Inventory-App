@@ -20,8 +20,8 @@ class UserMockDataSource implements UserDataSource {
       firstName: 'Alice',
       lastName: 'Engineer',
       role: UserRole.employee,
-      departmentId: 'dept-001', // Matches MasterData mock
-      buildingId: 'build-101',
+      departmentId: '1', // Matches MasterData mock ID '1' (Engineering)
+      buildingId: '3',   // Matches MasterData mock ID '3' (Headquarters)
       isActive: true,
     ),
     const UserModel(

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import 'package:inventory_ibero/features/master_data/presentation/controllers/master_data_controller.dart';
+import 'package:inventory_ibero/features/master_data/presentation/providers/master_data_providers.dart';
+import 'package:inventory_ibero/features/master_data/domain/entities/master_data.dart';
 import '../../domain/entities/asset.dart';
 import '../providers/asset_providers.dart';
 
@@ -27,9 +30,6 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
   String? _selectedUnit;
   AssetStatus _selectedStatus = AssetStatus.available;
 
-  // Mock data for dropdowns (In real app, these would come from providers)
-  final List<String> _sections = ['computers', 'av_equipment', 'networking', 'furniture'];
-  final List<String> _locations = ['lab_1', 'storage_room', 'conference_room_a', 'server_room', 'office_101'];
   final List<String> _units = ['Piece', 'Box', 'Unit', 'Set'];
 
   @override
@@ -115,6 +115,8 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(assetControllerProvider);
+    final sectionsState = ref.watch(masterDataControllerProvider(MasterDataType.section));
+    final locationsState = ref.watch(masterDataControllerProvider(MasterDataType.building));
 
     return Scaffold(
       appBar: AppBar(
@@ -185,6 +187,8 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                         fontWeight: FontWeight.bold,
                       )),
                   const SizedBox(height: 16),
+                  
+                  // Sections Dropdown
                   DropdownButtonFormField<String>(
                     initialValue: _selectedSection,
                     decoration: const InputDecoration(
@@ -192,23 +196,30 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.category),
                     ),
-                    items: _sections.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                    items: sectionsState is MasterDataLoaded
+                        ? sectionsState.items.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList()
+                        : [],
                     onChanged: (val) => setState(() => _selectedSection = val),
                     validator: (val) => val == null ? "Required" : null,
                   ),
                   const SizedBox(height: 16),
+                  
+                  // Locations Dropdown (Buildings)
                   DropdownButtonFormField<String>(
                     initialValue: _selectedLocation,
                     decoration: const InputDecoration(
-                      labelText: "Location",
+                      labelText: "Location (Building)",
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.place),
                     ),
-                    items: _locations.map((l) => DropdownMenuItem(value: l, child: Text(l))).toList(),
+                    items: locationsState is MasterDataLoaded
+                        ? locationsState.items.map((l) => DropdownMenuItem(value: l.id, child: Text(l.name))).toList()
+                        : [],
                     onChanged: (val) => setState(() => _selectedLocation = val),
                     validator: (val) => val == null ? "Required" : null,
                   ),
                   const SizedBox(height: 16),
+                  
                   DropdownButtonFormField<String>(
                     initialValue: _selectedUnit,
                     decoration: const InputDecoration(
