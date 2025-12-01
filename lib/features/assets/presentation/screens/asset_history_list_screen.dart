@@ -20,7 +20,6 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
   @override
   void initState() {
     super.initState();
-    // Fetch history when screen loads
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(historyControllerProvider.notifier).loadHistory(widget.asset.id);
     });
@@ -37,7 +36,6 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
       ),
       body: Column(
         children: [
-          // Asset Summary Header
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -98,7 +96,6 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
               ],
             ),
           ),
-          // Timeline List
           Expanded(
             child: Builder(
               builder: (context) {

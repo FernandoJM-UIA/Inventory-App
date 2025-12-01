@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../domain/entities/asset_history_log.dart';
-import '../controllers/history_controller.dart';
+// import '../controllers/history_controller.dart'; // Removed unused import
 import '../providers/asset_providers.dart';
 
 class AddAssetHistoryScreen extends ConsumerStatefulWidget {
@@ -66,7 +66,7 @@ class _AddAssetHistoryScreenState extends ConsumerState<AddAssetHistoryScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<AssetAction>(
-                value: _selectedAction,
+                initialValue: _selectedAction, // Fixed deprecation
                 decoration: const InputDecoration(
                   labelText: 'Action Type',
                   border: OutlineInputBorder(),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import './../controllers/dashboard_controller_provider.dart';
+import '../../../assets/presentation/screens/asset_list_screen.dart';
+import '../../../master_data/presentation/screens/master_data_screen.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -19,7 +21,6 @@ class DashboardScreen extends ConsumerWidget {
         backgroundColor: colorScheme.primaryContainer,
         foregroundColor: colorScheme.onPrimaryContainer,
         actions: [
-          // Placeholder for user avatar
           Padding(
             padding: const EdgeInsets.only(right: 12.0),
             child: CircleAvatar(
@@ -38,7 +39,6 @@ class DashboardScreen extends ConsumerWidget {
           ? const Center(child: CircularProgressIndicator())
           : CustomScrollView(
               slivers: [
-                // Header Section
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.all(isTablet ? 32.0 : 24.0),
@@ -65,7 +65,6 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 
-                // Stats Grid
                 SliverPadding(
                   padding: EdgeInsets.symmetric(horizontal: isTablet ? 32 : 16),
                   sliver: SliverGrid(
@@ -81,21 +80,21 @@ class DashboardScreen extends ConsumerWidget {
                         value: state.totalAssets.toString(),
                         icon: Icons.inventory_2_outlined,
                         color: Colors.blue,
-                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssetListScreen())),
                       ),
                       _DashboardCard(
                         title: "Assigned",
                         value: state.assignedAssets.toString(),
                         icon: Icons.person_outline,
                         color: Colors.orange,
-                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssetListScreen())),
                       ),
                       _DashboardCard(
                         title: "Available",
                         value: state.availableAssets.toString(),
                         icon: Icons.check_circle_outline,
                         color: Colors.green,
-                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssetListScreen())),
                       ),
                       _DashboardCard(
                         title: "Maintenance",
@@ -103,7 +102,7 @@ class DashboardScreen extends ConsumerWidget {
                         icon: Icons.build_circle_outlined,
                         color: Colors.red,
                         isAlert: state.maintenanceAssets > 0,
-                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssetListScreen())),
                       ),
                     ]),
                   ),
@@ -111,7 +110,6 @@ class DashboardScreen extends ConsumerWidget {
                 
                 const SliverToBoxAdapter(child: SizedBox(height: 32)),
                 
-                // Quick Actions Section
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: isTablet ? 32 : 16),
@@ -126,7 +124,6 @@ class DashboardScreen extends ConsumerWidget {
                 
                 const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 
-                // Action Cards
                 SliverPadding(
                   padding: EdgeInsets.symmetric(horizontal: isTablet ? 32 : 16),
                   sliver: SliverList(
@@ -136,7 +133,15 @@ class DashboardScreen extends ConsumerWidget {
                         subtitle: "View, add, update, and delete assets",
                         icon: Icons.list_alt,
                         color: colorScheme.primary,
-                        onTap: () => Navigator.pushNamed(context, '/assets'),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssetListScreen())),
+                      ),
+                      const SizedBox(height: 12),
+                      _ActionCard(
+                        title: "Master Data",
+                        subtitle: "Configure departments, buildings, etc.",
+                        icon: Icons.settings,
+                        color: Colors.purple,
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MasterDataScreen())),
                       ),
                       const SizedBox(height: 12),
                       _ActionCard(
@@ -145,7 +150,6 @@ class DashboardScreen extends ConsumerWidget {
                         icon: Icons.description_outlined,
                         color: colorScheme.tertiary,
                         onTap: () {
-                          // TODO: Implement report generation
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Report generation coming soon')),
                           );
@@ -276,7 +280,7 @@ class _ActionCard extends StatelessWidget {
                   size: 28,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(height: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

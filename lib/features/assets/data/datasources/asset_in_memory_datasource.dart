@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:uuid/uuid.dart';
 import '../../domain/entities/asset.dart';
 import '../../domain/entities/asset_history_log.dart';
 import '../models/asset_model.dart';
