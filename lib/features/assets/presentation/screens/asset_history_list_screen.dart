@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../domain/entities/asset.dart';
+import '../../domain/entities/asset_history_log.dart';
 import '../providers/asset_providers.dart';
 import '../controllers/history_controller.dart';
-import '../widgets/asset_timeline_tile.dart';
 import 'asset_history_details_screen.dart';
 import 'add_asset_history_screen.dart';
 
@@ -30,40 +31,55 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
     final historyState = ref.watch(historyControllerProvider);
 
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Text('Asset History'),
+        title: const Text(
+          'Asset History',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: Column(
         children: [
+          // Premium Summary Card
           Container(
+            margin: const EdgeInsets.all(16),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
-                  offset: const Offset(0, 5),
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    widget.asset.imageUrl,
-                    width: 60,
-                    height: 60,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: 60,
-                      height: 60,
-                      color: Colors.grey.shade300,
-                      child: const Icon(Icons.image_not_supported),
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                    image: DecorationImage(
+                      image: NetworkImage(widget.asset.imageUrl),
+                      fit: BoxFit.cover,
+                      onError: (_, __) {},
                     ),
                   ),
+                  child: widget.asset.imageUrl.isEmpty
+                      ? const Icon(Icons.inventory_2, color: Colors.grey)
+                      : null,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -72,30 +88,46 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
                     children: [
                       Text(
                         widget.asset.name,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'UIA: ${widget.asset.uiaNumber}',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                Chip(
-                  label: Text(
-                    widget.asset.status.toString().split('.').last.toUpperCase(),
-                    style: const TextStyle(fontSize: 10, color: Colors.white),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _getStatusColor(widget.asset.status).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: _getStatusColor(widget.asset.status).withValues(alpha: 0.2),
+                    ),
                   ),
-                  backgroundColor: _getStatusColor(widget.asset.status),
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
+                  child: Text(
+                    widget.asset.status.toString().split('.').last.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _getStatusColor(widget.asset.status),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
+          
+          // Timeline
           Expanded(
             child: Builder(
               builder: (context) {
@@ -105,14 +137,29 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
                   return Center(child: Text('Error: ${historyState.message}'));
                 } else if (historyState is HistoryLoaded) {
                   if (historyState.logs.isEmpty) {
-                    return const Center(child: Text('No history found.'));
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.history, size: 64, color: Colors.grey[300]),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No history found',
+                            style: TextStyle(color: Colors.grey[500], fontSize: 16),
+                          ),
+                        ],
+                      ),
+                    );
                   }
                   return ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
                     itemCount: historyState.logs.length,
                     itemBuilder: (context, index) {
                       final log = historyState.logs[index];
-                      return GestureDetector(
+                      return _TimelineItem(
+                        log: log,
+                        isFirst: index == 0,
+                        isLast: index == historyState.logs.length - 1,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -121,11 +168,6 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
                             ),
                           );
                         },
-                        child: AssetTimelineTile(
-                          log: log,
-                          isFirst: index == 0,
-                          isLast: index == historyState.logs.length - 1,
-                        ),
                       );
                     },
                   );
@@ -136,7 +178,7 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.push(
             context,
@@ -145,8 +187,8 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
             ),
           );
         },
-        label: const Text('Add Log'),
-        icon: const Icon(Icons.add),
+        backgroundColor: const Color(0xFFE53935),
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }
@@ -161,6 +203,228 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
         return Colors.orange;
       case AssetStatus.writtenOff:
         return Colors.red;
+    }
+  }
+}
+
+class _TimelineItem extends StatelessWidget {
+  final AssetHistoryLog log;
+  final bool isFirst;
+  final bool isLast;
+  final VoidCallback onTap;
+
+  const _TimelineItem({
+    required this.log,
+    required this.isFirst,
+    required this.isLast,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Date Column
+          SizedBox(
+            width: 70,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 0, right: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    DateFormat('MMM d').format(log.timestamp),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  Text(
+                    DateFormat('yyyy').format(log.timestamp),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    DateFormat('h:mm a').format(log.timestamp),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey[400],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          
+          // Timeline Line & Node
+          Column(
+            children: [
+              Container(
+                width: 2,
+                height: 20,
+                color: isFirst ? Colors.transparent : Colors.grey[300],
+              ),
+              Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: _getActionColor(log.action),
+                    width: 3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _getActionColor(log.action).withValues(alpha: 0.2),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  width: 2,
+                  color: isLast ? Colors.transparent : Colors.grey[300],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 16),
+          
+          // Event Card
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: GestureDetector(
+                onTap: onTap,
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.03),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                    border: Border.all(color: Colors.grey[100]!),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            _getActionIcon(log.action),
+                            size: 18,
+                            color: _getActionColor(log.action),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _getActionTitle(log.action),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: Colors.grey[800],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        log.notes.isNotEmpty ? log.notes : 'No additional notes',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                          height: 1.4,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 10,
+                            backgroundColor: Colors.grey[200],
+                            child: Icon(Icons.person, size: 12, color: Colors.grey[500]),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            log.performedByUserId,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[500],
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _getActionColor(AssetAction action) {
+    switch (action) {
+      case AssetAction.created:
+        return Colors.green;
+      case AssetAction.assigned:
+        return Colors.blue;
+      case AssetAction.returned:
+        return Colors.orange;
+      case AssetAction.maintenance:
+        return const Color(0xFFE53935); // Red accent for maintenance
+      case AssetAction.audit:
+        return Colors.purple;
+    }
+  }
+
+  IconData _getActionIcon(AssetAction action) {
+    switch (action) {
+      case AssetAction.created:
+        return Icons.add_circle_outline;
+      case AssetAction.assigned:
+        return Icons.person_add_outlined;
+      case AssetAction.returned:
+        return Icons.assignment_return_outlined;
+      case AssetAction.maintenance:
+        return Icons.build_circle_outlined;
+      case AssetAction.audit:
+        return Icons.fact_check_outlined;
+    }
+  }
+
+  String _getActionTitle(AssetAction action) {
+    switch (action) {
+      case AssetAction.created:
+        return 'Asset Created';
+      case AssetAction.assigned:
+        return 'Assigned to User';
+      case AssetAction.returned:
+        return 'Returned to Inventory';
+      case AssetAction.maintenance:
+        return 'Maintenance';
+      case AssetAction.audit:
+        return 'Audit Completed';
     }
   }
 }
