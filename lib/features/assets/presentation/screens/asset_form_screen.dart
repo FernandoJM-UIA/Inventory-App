@@ -16,7 +16,7 @@ class AssetFormScreen extends ConsumerStatefulWidget {
   ConsumerState<AssetFormScreen> createState() => _AssetFormScreenState();
 }
 
-class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
+class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   
   late TextEditingController _nameController;
@@ -31,6 +31,11 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
   AssetStatus _selectedStatus = AssetStatus.available;
 
   final List<String> _units = ['Piece', 'Box', 'Unit', 'Set'];
+
+  // Animation for Toast
+  late AnimationController _toastController;
+  late Animation<double> _toastAnimation;
+  OverlayEntry? _toastEntry;
 
   @override
   void initState() {
@@ -48,6 +53,16 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     if (asset != null) {
       _selectedStatus = asset.status;
     }
+
+    _toastController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _toastAnimation = CurvedAnimation(
+      parent: _toastController,
+      curve: Curves.easeOutBack,
+      reverseCurve: Curves.easeIn,
+    );
   }
 
   @override
@@ -57,11 +72,86 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     _uiaController.dispose();
     _notesController.dispose();
     _assignedUserController.dispose();
+    _toastController.dispose();
+    _removeToast();
     super.dispose();
   }
 
+  void _showToast(String message, {bool isSuccess = true}) {
+    _removeToast();
+    setState(() {
+      // Toast message updated via closure in OverlayEntry
+    });
+
+    _toastEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        bottom: 40,
+        left: 20,
+        right: 20,
+        child: Material(
+          color: Colors.transparent,
+          child: ScaleTransition(
+            scale: _toastAnimation,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isSuccess ? Icons.check_circle : Icons.error,
+                    color: isSuccess ? Colors.green : const Color(0xFFE53935),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      message,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Overlay.of(context).insert(_toastEntry!);
+    _toastController.forward();
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        _toastController.reverse().then((_) => _removeToast());
+      }
+    });
+  }
+
+  void _removeToast() {
+    _toastEntry?.remove();
+    _toastEntry = null;
+  }
+
   Future<void> _saveAsset() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      _showToast("Please check the fields", isSuccess: false);
+      return;
+    }
 
     final controller = ref.read(assetControllerProvider.notifier);
     final isEditing = widget.existingAsset != null;
@@ -90,26 +180,37 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isEditing ? 'Asset updated' : 'Asset added'),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        Navigator.pop(context);
+        _showToast(isEditing ? 'Asset updated successfully' : 'Asset added successfully');
+        await Future.delayed(const Duration(seconds: 1)); // Wait for toast
+        if (mounted) Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        _showToast('Error: $e', isSuccess: false);
       }
     }
+  }
+
+  InputDecoration _buildInputDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: Colors.grey[600]),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey[300]!),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey[300]!),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE53935), width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    );
   }
 
   @override
@@ -119,204 +220,205 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     final locationsState = ref.watch(masterDataControllerProvider(MasterDataType.building));
 
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: Text(widget.existingAsset != null ? "Edit Asset" : "New Asset"),
-        actions: [
-          if (widget.existingAsset != null)
-            IconButton(
-              icon: const Icon(Icons.delete),
-              onPressed: () async {
-                final confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Delete Asset?'),
-                    content: const Text('This asset will be marked as written off.'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Cancel'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Delete', style: TextStyle(color: Colors.red)),
-                      ),
-                    ],
-                  ),
-                );
-
-                if (confirm == true) {
-                  await ref.read(assetControllerProvider.notifier).deleteAsset(widget.existingAsset!.id);
-                  if (mounted) {
-                    Navigator.pop(context);
-                  }
-                }
-              },
-            ),
-        ],
+        title: Text(
+          widget.existingAsset != null ? "Edit Asset" : "Add Asset",
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: state.isLoading
           ? const Center(child: CircularProgressIndicator())
           : Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 children: [
-                  // Basic Info
-                  Text("Basic Information",
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      )),
-                  const SizedBox(height: 16),
+                  // Image Upload Area
+                  Container(
+                    height: 180,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.grey[300]!,
+                        style: BorderStyle.solid, // Dashed border requires custom painter, solid is fine for now or use DottedBorder package if available
+                        width: 1,
+                      ),
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(Icons.camera_alt, size: 32, color: Color(0xFFE53935)),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            "Tap to upload image",
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Form Fields
                   TextFormField(
                     controller: _nameController,
-                    decoration: const InputDecoration(
-                      labelText: "Asset Name",
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.inventory_2),
-                    ),
-                    validator: (value) =>
-                        value == null || value.isEmpty ? "Required" : null,
+                    decoration: _buildInputDecoration("Asset Name", Icons.inventory_2),
+                    validator: (value) => value == null || value.isEmpty ? "Required" : null,
                   ),
                   const SizedBox(height: 16),
                   
-                  // Identification
                   Row(
                     children: [
                       Expanded(
                         child: TextFormField(
                           controller: _serialController,
-                          decoration: const InputDecoration(
-                            labelText: "Serial Number",
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.qr_code),
-                          ),
-                          validator: (value) =>
-                              value == null || value.isEmpty ? "Required" : null,
+                          decoration: _buildInputDecoration("Serial Number", Icons.qr_code),
+                          validator: (value) => value == null || value.isEmpty ? "Required" : null,
                         ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: TextFormField(
                           controller: _uiaController,
-                          decoration: const InputDecoration(
-                            labelText: "UIA Number",
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.barcode_reader),
-                          ),
-                          validator: (value) =>
-                              value == null || value.isEmpty ? "Required" : null,
+                          decoration: _buildInputDecoration("UIA Number", Icons.barcode_reader),
+                          validator: (value) => value == null || value.isEmpty ? "Required" : null,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
 
-                  // Categorization
-                  Text("Categorization",
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      )),
-                  const SizedBox(height: 16),
-                  
-                  // Sections Dropdown
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedSection,
-                    decoration: const InputDecoration(
-                      labelText: "Section",
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.category),
+                  InputDecorator(
+                    decoration: _buildInputDecoration("Section", Icons.category),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _selectedSection,
+                        isDense: true,
+                        isExpanded: true,
+                        items: sectionsState is MasterDataLoaded
+                            ? sectionsState.items.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList()
+                            : [],
+                        onChanged: (val) => setState(() => _selectedSection = val),
+                      ),
                     ),
-                    items: sectionsState is MasterDataLoaded
-                        ? sectionsState.items.map((s) => DropdownMenuItem(value: s.id, child: Text(s.name))).toList()
-                        : [],
-                    onChanged: (val) => setState(() => _selectedSection = val),
-                    validator: (val) => val == null ? "Required" : null,
                   ),
                   const SizedBox(height: 16),
-                  
-                  // Locations Dropdown (Buildings)
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedLocation,
-                    decoration: const InputDecoration(
-                      labelText: "Location (Building)",
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.place),
-                    ),
-                    items: locationsState is MasterDataLoaded
-                        ? locationsState.items.map((l) => DropdownMenuItem(value: l.id, child: Text(l.name))).toList()
-                        : [],
-                    onChanged: (val) => setState(() => _selectedLocation = val),
-                    validator: (val) => val == null ? "Required" : null,
-                  ),
-                  const SizedBox(height: 16),
-                  
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedUnit,
-                    decoration: const InputDecoration(
-                      labelText: "Unit of Measure",
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.straighten),
-                    ),
-                    items: _units.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
-                    onChanged: (val) => setState(() => _selectedUnit = val),
-                    validator: (val) => val == null ? "Required" : null,
-                  ),
-                  const SizedBox(height: 24),
 
-                  // Status & Meta
-                  Text("Status & Notes",
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      )),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<AssetStatus>(
-                    initialValue: _selectedStatus,
-                    decoration: const InputDecoration(
-                      labelText: "Status",
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.info_outline),
+                  InputDecorator(
+                    decoration: _buildInputDecoration("Location", Icons.place),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _selectedLocation,
+                        isDense: true,
+                        isExpanded: true,
+                        items: locationsState is MasterDataLoaded
+                            ? locationsState.items.map((l) => DropdownMenuItem(value: l.id, child: Text(l.name))).toList()
+                            : [],
+                        onChanged: (val) => setState(() => _selectedLocation = val),
+                      ),
                     ),
-                    items: AssetStatus.values.map((s) => DropdownMenuItem(
-                      value: s, 
-                      child: Text(s.name.toUpperCase()),
-                    )).toList(),
-                    onChanged: (val) => setState(() => _selectedStatus = val!),
                   ),
                   const SizedBox(height: 16),
+
+                  InputDecorator(
+                    decoration: _buildInputDecoration("Unit of Measure", Icons.straighten),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _selectedUnit,
+                        isDense: true,
+                        isExpanded: true,
+                        items: _units.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
+                        onChanged: (val) => setState(() => _selectedUnit = val),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  InputDecorator(
+                    decoration: _buildInputDecoration("Status", Icons.info_outline),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<AssetStatus>(
+                        value: _selectedStatus,
+                        isDense: true,
+                        isExpanded: true,
+                        items: AssetStatus.values.map((s) => DropdownMenuItem(
+                          value: s, 
+                          child: Text(s.toString().split('.').last.toUpperCase()),
+                        )).toList(),
+                        onChanged: (val) => setState(() => _selectedStatus = val!),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
                   if (_selectedStatus == AssetStatus.assigned) ...[
                     TextFormField(
                       controller: _assignedUserController,
-                      decoration: const InputDecoration(
-                        labelText: "Assigned User ID",
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.person),
-                      ),
-                      validator: (value) =>
-                          value == null || value.isEmpty ? "Required when assigned" : null,
+                      decoration: _buildInputDecoration("Assigned User ID", Icons.person),
+                      validator: (value) => value == null || value.isEmpty ? "Required when assigned" : null,
                     ),
                     const SizedBox(height: 16),
                   ],
+
                   TextFormField(
                     controller: _notesController,
-                    decoration: const InputDecoration(
-                      labelText: "Custom Notes",
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.note),
-                    ),
+                    decoration: _buildInputDecoration("Custom Notes", Icons.note),
                     maxLines: 3,
                   ),
                   const SizedBox(height: 32),
-                  
+
+                  // Save Button
                   SizedBox(
-                    height: 50,
-                    child: FilledButton(
+                    height: 56,
+                    child: ElevatedButton(
                       onPressed: _saveAsset,
-                      child: Text(widget.existingAsset != null ? "Update Asset" : "Create Asset"),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE53935),
+                        foregroundColor: Colors.white,
+                        elevation: 4,
+                        shadowColor: const Color(0xFFE53935).withValues(alpha: 0.4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: Text(
+                        widget.existingAsset != null ? "Update Asset" : "Save Asset",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 40), // Space for toast
                 ],
               ),
             ),
