@@ -19,6 +19,8 @@ class AssetListScreen extends ConsumerStatefulWidget {
 class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   AssetStatus? _selectedStatus;
   String? _selectedLocationId;
+  bool _isCardView = true;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -28,6 +30,12 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   void _onFilterChanged() {
     ref.read(assetControllerProvider.notifier).loadAssets(
           status: _selectedStatus,
@@ -35,79 +43,184 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
         );
   }
 
+  void _showFilterDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Filter Assets'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Status',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<AssetStatus>(
+                  value: _selectedStatus,
+                  isDense: true,
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('All')),
+                    ...AssetStatus.values.map((s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(s.toString().split('.').last.toUpperCase()),
+                        )),
+                  ],
+                  onChanged: (val) {
+                    setState(() => _selectedStatus = val);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Consumer(
+              builder: (context, ref, child) {
+                final locationsState = ref.watch(masterDataControllerProvider(MasterDataType.building));
+                return InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Location',
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedLocationId,
+                      isDense: true,
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('All')),
+                        if (locationsState is MasterDataLoaded)
+                          ...locationsState.items.map((l) => DropdownMenuItem(
+                                value: l.id,
+                                child: Text(l.name),
+                              )),
+                      ],
+                      onChanged: (val) {
+                        setState(() => _selectedLocationId = val);
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _selectedStatus = null;
+                _selectedLocationId = null;
+              });
+              _onFilterChanged();
+              Navigator.pop(context);
+            },
+            child: const Text('Clear'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              _onFilterChanged();
+              Navigator.pop(context);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE53935),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final assetState = ref.watch(assetControllerProvider);
-    final locationsState = ref.watch(masterDataControllerProvider(MasterDataType.building));
 
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Text('Assets'),
+        title: const Text('Assets', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       body: Column(
         children: [
-          // Filter Bar
+          // Header Controls
           Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-              border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            color: Colors.white,
             child: Column(
               children: [
+                // Search Bar
+                TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Search assets...',
+                    prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.filter_list),
+                      onPressed: _showFilterDialog,
+                      color: (_selectedStatus != null || _selectedLocationId != null)
+                          ? const Color(0xFFE53935)
+                          : Colors.grey,
+                    ),
+                    filled: true,
+                    fillColor: Colors.grey[100],
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                  ),
+                  onChanged: (val) {
+                    // Implement search logic if needed
+                  },
+                ),
+                const SizedBox(height: 12),
+                // View Toggle & Export
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: DropdownButtonFormField<AssetStatus>(
-                        value: _selectedStatus,
-                        decoration: const InputDecoration(
-                          labelText: 'Status',
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        ),
-                        items: [
-                          const DropdownMenuItem(value: null, child: Text('All')),
-                          ...AssetStatus.values.map((s) => DropdownMenuItem(
-                                value: s,
-                                child: Text(s.toString().split('.').last.toUpperCase()),
-                              )),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.all(2),
+                      child: Row(
+                        children: [
+                          _ViewToggleButton(
+                            icon: Icons.grid_view,
+                            isSelected: _isCardView,
+                            onTap: () => setState(() => _isCardView = true),
+                          ),
+                          _ViewToggleButton(
+                            icon: Icons.table_rows,
+                            isSelected: !_isCardView,
+                            onTap: () => setState(() => _isCardView = false),
+                          ),
                         ],
-                        onChanged: (val) {
-                          setState(() => _selectedStatus = val);
-                          _onFilterChanged();
-                        },
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        value: _selectedLocationId,
-                        decoration: const InputDecoration(
-                          labelText: 'Location',
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        ),
-                        items: [
-                          const DropdownMenuItem(value: null, child: Text('All')),
-                          if (locationsState is MasterDataLoaded)
-                            ...locationsState.items.map((l) => DropdownMenuItem(
-                                  value: l.id,
-                                  child: Text(l.name),
-                                )),
-                        ],
-                        onChanged: (val) {
-                          setState(() => _selectedLocationId = val);
-                          _onFilterChanged();
-                        },
-                      ),
+                    IconButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Export functionality coming soon')),
+                        );
+                      },
+                      icon: const Icon(Icons.download_rounded),
+                      tooltip: 'Export',
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          // List
+          // Content
           Expanded(
             child: Builder(
               builder: (context) {
@@ -119,46 +232,9 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                   if (assetState.assets.isEmpty) {
                     return const Center(child: Text('No assets found.'));
                   }
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: assetState.assets.length,
-                    itemBuilder: (context, index) {
-                      final asset = assetState.assets[index];
-                      return Card(
-                        elevation: 2,
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: ListTile(
-                          leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              asset.imageUrl,
-                              width: 50,
-                              height: 50,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                width: 50,
-                                height: 50,
-                                color: Colors.grey.shade300,
-                                child: const Icon(Icons.image_not_supported),
-                              ),
-                            ),
-                          ),
-                          title: Text(asset.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('UIA: ${asset.uiaNumber}\n${asset.status.name.toUpperCase()}', style: const TextStyle(fontSize: 12)),
-                          isThreeLine: true,
-                          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => AssetHistoryListScreen(asset: asset),
-                              ),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  );
+                  return _isCardView
+                      ? _buildCardView(assetState.assets)
+                      : _buildTableView(assetState.assets);
                 }
                 return const SizedBox.shrink();
               },
@@ -175,7 +251,239 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
             ),
           );
         },
-        child: const Icon(Icons.add),
+        backgroundColor: const Color(0xFFE53935),
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _buildCardView(List<Asset> assets) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: assets.length,
+      itemBuilder: (context, index) {
+        final asset = assets[index];
+        return _AssetCard(
+          asset: asset,
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => AssetHistoryListScreen(asset: asset),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTableView(List<Asset> assets) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.vertical,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columns: const [
+            DataColumn(label: Text('Name')),
+            DataColumn(label: Text('UIA')),
+            DataColumn(label: Text('Status')),
+          ],
+          rows: assets.map((asset) {
+            return DataRow(
+              onSelectChanged: (_) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => AssetHistoryListScreen(asset: asset),
+                  ),
+                );
+              },
+              cells: [
+                DataCell(Text(asset.name)),
+                DataCell(Text(asset.uiaNumber)),
+                DataCell(_StatusBadge(status: asset.status, isSmall: true)),
+              ],
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+}
+
+class _ViewToggleButton extends StatelessWidget {
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ViewToggleButton({
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 2,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: isSelected ? const Color(0xFFE53935) : Colors.grey,
+        ),
+      ),
+    );
+  }
+}
+
+class _AssetCard extends StatelessWidget {
+  final Asset asset;
+  final VoidCallback onTap;
+
+  const _AssetCard({required this.asset, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                // Thumbnail
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 60,
+                    height: 60,
+                    color: Colors.grey[100],
+                    child: asset.imageUrl.isNotEmpty
+                        ? Image.network(
+                            asset.imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                          )
+                        : const Icon(Icons.image, color: Colors.grey),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // Details
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        asset.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        asset.uiaNumber,
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "Updated recently", // Placeholder
+                        style: TextStyle(
+                          color: Colors.grey[500],
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Status
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _StatusBadge(status: asset.status),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  final AssetStatus status;
+  final bool isSmall;
+
+  const _StatusBadge({required this.status, this.isSmall = false});
+
+  @override
+  Widget build(BuildContext context) {
+    Color color;
+    switch (status) {
+      case AssetStatus.available:
+        color = Colors.green;
+        break;
+      case AssetStatus.assigned:
+        color = Colors.blue;
+        break;
+      case AssetStatus.maintenance:
+        color = Colors.red;
+        break;
+      case AssetStatus.writtenOff:
+        color = Colors.grey;
+        break;
+    }
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: isSmall ? 6 : 8, vertical: isSmall ? 2 : 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
+      child: Text(
+        status.toString().split('.').last.toUpperCase(),
+        style: TextStyle(
+          color: color,
+          fontSize: isSmall ? 10 : 11,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
