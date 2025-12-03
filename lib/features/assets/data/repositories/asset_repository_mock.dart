@@ -4,6 +4,30 @@ import '../../domain/entities/asset_history_log.dart';
 import '../../domain/repositories/asset_repository.dart';
 
 class AssetRepositoryMock implements AssetRepository {
+  @override
+  Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes) async {
+    // Mock implementation
+  }
+
+  @override
+  Future<void> returnAsset(String assetId, String notes) async {
+    // Mock implementation
+  }
+
+  @override
+  Future<List<Asset>> getAssetsByUserId(String userId) async {
+    return [];
+  }
+
+  @override
+  Future<Map<String, int>> getAssetStats() async {
+    return {
+      'total': 0,
+      'assigned': 0,
+      'available': 0,
+      'maintenance': 0,
+    };
+  }
   final _controller = StreamController<List<Asset>>.broadcast();
   final List<Asset> _assets = [];
   final List<AssetHistoryLog> _history = [];

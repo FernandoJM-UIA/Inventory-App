@@ -87,4 +87,24 @@ class AssetModel extends Asset {
       customNotes: entity.customNotes,
     );
   }
+
+  Asset toEntity() {
+    return Asset(
+      id: id,
+      name: name,
+      serialNumber: serialNumber,
+      uiaNumber: uiaNumber,
+      sectionId: sectionId,
+      locationId: locationId,
+      unitOfMeasureId: unitOfMeasureId,
+      status: status,
+      assignedUserId: assignedUserId,
+      authorizerName: authorizerName,
+      assignedDate: assignedDate,
+      deadlineDate: deadlineDate,
+      imageUrl: imageUrl,
+      createdAt: createdAt,
+      customNotes: customNotes,
+    );
+  }
 }

@@ -8,4 +8,8 @@ abstract class AssetRepository {
   Future<void> deleteAsset(String id); // Added delete support
   Future<List<AssetHistoryLog>> getAssetHistory(String assetId);
   Future<void> logHistory(AssetHistoryLog log);
+  Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes);
+  Future<void> returnAsset(String assetId, String notes);
+  Future<List<Asset>> getAssetsByUserId(String userId);
+  Future<Map<String, int>> getAssetStats();
 }

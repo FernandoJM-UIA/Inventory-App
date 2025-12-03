@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 import 'package:inventory_ibero/features/user_management/presentation/controllers/user_controller.dart';
 import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
 import '../../domain/entities/asset.dart';
-import '../../domain/entities/asset_history_log.dart';
 import '../controllers/asset_controller.dart';
 import '../providers/asset_providers.dart';
 
@@ -76,47 +74,12 @@ class _BatchAssignmentScreenState extends ConsumerState<BatchAssignmentScreen> {
     });
 
     try {
-      final assetState = ref.read(assetControllerProvider);
-      final historyNotifier = ref.read(historyControllerProvider.notifier);
-      final assetNotifier = ref.read(assetControllerProvider.notifier);
-
-      if (assetState is AssetLoaded) {
-        final selectedAssets = assetState.assets.where((a) => _selectedAssetIds.contains(a.id));
-
-        for (final asset in selectedAssets) {
-          final updatedAsset = Asset(
-            id: asset.id,
-            name: asset.name,
-            serialNumber: asset.serialNumber,
-            uiaNumber: asset.uiaNumber,
-            sectionId: asset.sectionId,
-            locationId: asset.locationId,
-            unitOfMeasureId: asset.unitOfMeasureId,
-            status: AssetStatus.assigned,
-            assignedUserId: _selectedUserId,
-            assignedDate: DateTime.now(),
-            deadlineDate: _deadlineDate,
-            imageUrl: asset.imageUrl,
-            createdAt: asset.createdAt,
-            customNotes: asset.customNotes,
+      await ref.read(assetControllerProvider.notifier).batchAssignAssets(
+            _selectedAssetIds.toList(),
+            _selectedUserId!,
+            _deadlineDate,
+            _notesController.text,
           );
-
-          await assetNotifier.updateAsset(updatedAsset);
-
-          final log = AssetHistoryLog(
-            id: const Uuid().v4(),
-            assetId: asset.id,
-            action: AssetAction.assigned,
-            performedByUserId: 'CURRENT-USER-ID', 
-            targetUserId: _selectedUserId,
-            timestamp: DateTime.now(),
-            notes: _notesController.text.isNotEmpty
-                ? 'Batch Assignment: ${_notesController.text}'
-                : 'Batch Assignment',
-          );
-          await historyNotifier.addLog(log);
-        }
-      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

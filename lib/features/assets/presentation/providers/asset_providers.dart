@@ -5,6 +5,7 @@ import '../../data/datasources/asset_datasource.dart';
 import '../../data/datasources/asset_in_memory_datasource.dart';
 import '../controllers/asset_controller.dart';
 import '../controllers/history_controller.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 
 // DataSource Provider - Easy to swap with Firebase later
 final assetDataSourceProvider = Provider<AssetDataSource>((ref) {
@@ -14,7 +15,11 @@ final assetDataSourceProvider = Provider<AssetDataSource>((ref) {
 // Repository Provider
 final assetRepositoryProvider = Provider<AssetRepository>((ref) {
   final dataSource = ref.watch(assetDataSourceProvider);
-  return AssetRepositoryImpl(dataSource: dataSource);
+  final authRepository = ref.watch(authRepositoryProvider);
+  return AssetRepositoryImpl(
+    dataSource: dataSource,
+    authRepository: authRepository,
+  );
 });
 
 // Controllers

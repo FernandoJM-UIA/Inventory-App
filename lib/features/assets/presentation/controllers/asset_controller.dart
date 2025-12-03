@@ -68,4 +68,22 @@ class AssetController extends StateNotifier<AssetState> {
       state = AssetError(e.toString());
     }
   }
+
+  Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes) async {
+    try {
+      await _repository.batchAssignAssets(assetIds, userId, deadline, notes);
+      await loadAssets();
+    } catch (e) {
+      state = AssetError(e.toString());
+    }
+  }
+
+  Future<void> returnAsset(String assetId, String notes) async {
+    try {
+      await _repository.returnAsset(assetId, notes);
+      await loadAssets();
+    } catch (e) {
+      state = AssetError(e.toString());
+    }
+  }
 }

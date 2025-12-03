@@ -6,10 +6,17 @@ import '../datasources/asset_datasource.dart';
 import '../models/asset_model.dart';
 import '../models/asset_history_log_model.dart';
 
+import 'package:uuid/uuid.dart';
+import '../../../../features/auth/domain/repositories/auth_repository.dart';
+
 class AssetRepositoryImpl implements AssetRepository {
   final AssetDataSource dataSource;
+  final AuthRepository authRepository;
 
-  AssetRepositoryImpl({required this.dataSource});
+  AssetRepositoryImpl({
+    required this.dataSource,
+    required this.authRepository,
+  });
 
   @override
   Future<List<Asset>> getAssets({AssetStatus? status, String? locationId}) async {
@@ -26,6 +33,20 @@ class AssetRepositoryImpl implements AssetRepository {
     try {
       final model = AssetModel.fromEntity(asset);
       await dataSource.addAsset(model);
+
+      // Automatic History Log
+      final user = await authRepository.getCurrentUser();
+      if (user != null) {
+        final log = AssetHistoryLog(
+          id: const Uuid().v4(),
+          assetId: asset.id,
+          action: AssetAction.created,
+          performedByUserId: user.id,
+          timestamp: DateTime.now(),
+          notes: 'Asset created via App',
+        );
+        await logHistory(log);
+      }
     } catch (e) {
       throw const ServerFailure('Failed to add asset');
     }
@@ -36,6 +57,20 @@ class AssetRepositoryImpl implements AssetRepository {
     try {
       final model = AssetModel.fromEntity(asset);
       await dataSource.updateAsset(model);
+
+      // Automatic History Log
+      final user = await authRepository.getCurrentUser();
+      if (user != null) {
+        final log = AssetHistoryLog(
+          id: const Uuid().v4(),
+          assetId: asset.id,
+          action: AssetAction.maintenance, // Default to maintenance for updates
+          performedByUserId: user.id,
+          timestamp: DateTime.now(),
+          notes: 'Asset updated via App',
+        );
+        await logHistory(log);
+      }
     } catch (e) {
       throw const ServerFailure('Failed to update asset');
     }
@@ -67,6 +102,131 @@ class AssetRepositoryImpl implements AssetRepository {
       await dataSource.logHistory(model);
     } catch (e) {
       throw const ServerFailure('Failed to log history');
+    }
+  }
+
+  @override
+  Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes) async {
+    try {
+      final currentUser = await authRepository.getCurrentUser();
+      if (currentUser == null) throw const ServerFailure('User not logged in');
+
+      for (final assetId in assetIds) {
+        // 1. Get current asset
+        final assets = await dataSource.getAssets();
+        final assetModel = assets.firstWhere((a) => a.id == assetId);
+        final asset = assetModel.toEntity();
+
+        // 2. Update Asset
+        final updatedAsset = Asset(
+          id: asset.id,
+          name: asset.name,
+          serialNumber: asset.serialNumber,
+          uiaNumber: asset.uiaNumber,
+          sectionId: asset.sectionId,
+          locationId: asset.locationId,
+          unitOfMeasureId: asset.unitOfMeasureId,
+          status: AssetStatus.assigned,
+          assignedUserId: userId,
+          assignedDate: DateTime.now(),
+          deadlineDate: deadline,
+          imageUrl: asset.imageUrl,
+          createdAt: asset.createdAt,
+          customNotes: asset.customNotes,
+        );
+        
+        await dataSource.updateAsset(AssetModel.fromEntity(updatedAsset));
+
+        // 3. Log History
+        final log = AssetHistoryLog(
+          id: const Uuid().v4(),
+          assetId: asset.id,
+          action: AssetAction.assigned,
+          performedByUserId: currentUser.id,
+          targetUserId: userId,
+          timestamp: DateTime.now(),
+          notes: notes.isNotEmpty ? 'Batch Assignment: $notes' : 'Batch Assignment',
+        );
+        await logHistory(log);
+      }
+    } catch (e) {
+      throw const ServerFailure('Failed to batch assign assets');
+    }
+  }
+
+  @override
+  Future<void> returnAsset(String assetId, String notes) async {
+    try {
+      final currentUser = await authRepository.getCurrentUser();
+      if (currentUser == null) throw const ServerFailure('User not logged in');
+
+      // 1. Get current asset
+      final assets = await dataSource.getAssets();
+      final assetModel = assets.firstWhere((a) => a.id == assetId);
+      final asset = assetModel.toEntity();
+
+      // 2. Update Asset
+      final updatedAsset = Asset(
+        id: asset.id,
+        name: asset.name,
+        serialNumber: asset.serialNumber,
+        uiaNumber: asset.uiaNumber,
+        sectionId: asset.sectionId,
+        locationId: asset.locationId,
+        unitOfMeasureId: asset.unitOfMeasureId,
+        status: AssetStatus.available,
+        assignedUserId: null, // Clear assignment
+        assignedDate: null,
+        deadlineDate: null,
+        imageUrl: asset.imageUrl,
+        createdAt: asset.createdAt,
+        customNotes: asset.customNotes,
+      );
+
+      await dataSource.updateAsset(AssetModel.fromEntity(updatedAsset));
+
+      // 3. Log History
+      final log = AssetHistoryLog(
+        id: const Uuid().v4(),
+        assetId: asset.id,
+        action: AssetAction.returned,
+        performedByUserId: currentUser.id,
+        targetUserId: asset.assignedUserId, // The user who had it
+        timestamp: DateTime.now(),
+        notes: notes.isNotEmpty ? 'Returned: $notes' : 'Asset Returned to Stock',
+      );
+      await logHistory(log);
+
+    } catch (e) {
+      throw const ServerFailure('Failed to return asset');
+    }
+  }
+
+  @override
+  Future<List<Asset>> getAssetsByUserId(String userId) async {
+    try {
+      final assets = await dataSource.getAssets();
+      return assets
+          .where((model) => model.assignedUserId == userId)
+          .map((model) => model.toEntity())
+          .toList();
+    } catch (e) {
+      throw const ServerFailure('Failed to fetch user assets');
+    }
+  }
+
+  @override
+  Future<Map<String, int>> getAssetStats() async {
+    try {
+      final assets = await dataSource.getAssets();
+      return {
+        'total': assets.length,
+        'assigned': assets.where((a) => a.status.toString().split('.').last == 'assigned').length,
+        'available': assets.where((a) => a.status.toString().split('.').last == 'available').length,
+        'maintenance': assets.where((a) => a.status.toString().split('.').last == 'maintenance').length,
+      };
+    } catch (e) {
+      throw const ServerFailure('Failed to fetch stats');
     }
   }
 }
