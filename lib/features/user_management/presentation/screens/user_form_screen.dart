@@ -16,7 +16,7 @@ class UserFormScreen extends ConsumerStatefulWidget {
   ConsumerState<UserFormScreen> createState() => _UserFormScreenState();
 }
 
-class _UserFormScreenState extends ConsumerState<UserFormScreen> {
+class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _firstNameController;
   late TextEditingController _lastNameController;
@@ -26,6 +26,11 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   String? _selectedDepartment;
   String? _selectedBuilding;
   String? _selectedLevel;
+
+  // Animation for Toast
+  late AnimationController _toastController;
+  late Animation<double> _toastAnimation;
+  OverlayEntry? _toastEntry;
 
   @override
   void initState() {
@@ -41,6 +46,16 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       _selectedBuilding = user.buildingId;
       _selectedLevel = user.levelId;
     }
+
+    _toastController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _toastAnimation = CurvedAnimation(
+      parent: _toastController,
+      curve: Curves.easeOutBack,
+      reverseCurve: Curves.easeIn,
+    );
   }
 
   @override
@@ -48,39 +63,137 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _emailController.dispose();
+    _toastController.dispose();
+    _removeToast();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_formKey.currentState!.validate()) {
-      final isEditing = widget.user != null;
-      final user = User(
-        id: isEditing ? widget.user!.id : const Uuid().v4(),
-        email: _emailController.text.trim(),
-        firstName: _firstNameController.text.trim(),
-        lastName: _lastNameController.text.trim(),
-        role: _selectedRole,
-        departmentId: _selectedDepartment,
-        buildingId: _selectedBuilding,
-        levelId: _selectedLevel,
-        isActive: widget.user?.isActive ?? true,
-      );
+  void _showToast(String message, {bool isSuccess = true}) {
+    _removeToast();
+    
+    _toastEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        bottom: 40,
+        left: 20,
+        right: 20,
+        child: Material(
+          color: Colors.transparent,
+          child: ScaleTransition(
+            scale: _toastAnimation,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isSuccess ? Icons.check_circle : Icons.error,
+                    color: isSuccess ? Colors.green : const Color(0xFFE53935),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      message,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
 
-      try {
-        if (isEditing) {
-          await ref.read(userControllerProvider.notifier).updateUser(user);
-        } else {
-          await ref.read(userControllerProvider.notifier).createUser(user);
-        }
-        if (!mounted) return;
-        Navigator.pop(context);
-      } catch (e) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+    Overlay.of(context).insert(_toastEntry!);
+    _toastController.forward();
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        _toastController.reverse().then((_) => _removeToast());
+      }
+    });
+  }
+
+  void _removeToast() {
+    _toastEntry?.remove();
+    _toastEntry = null;
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) {
+      _showToast("Please check the fields", isSuccess: false);
+      return;
+    }
+
+    final isEditing = widget.user != null;
+    final user = User(
+      id: isEditing ? widget.user!.id : const Uuid().v4(),
+      email: _emailController.text.trim(),
+      firstName: _firstNameController.text.trim(),
+      lastName: _lastNameController.text.trim(),
+      role: _selectedRole,
+      departmentId: _selectedDepartment,
+      buildingId: _selectedBuilding,
+      levelId: _selectedLevel,
+      isActive: widget.user?.isActive ?? true,
+      photoUrl: widget.user?.photoUrl,
+    );
+
+    try {
+      if (isEditing) {
+        await ref.read(userControllerProvider.notifier).updateUser(user);
+      } else {
+        await ref.read(userControllerProvider.notifier).createUser(user);
+      }
+      
+      if (mounted) {
+        _showToast(isEditing ? 'User updated successfully' : 'User created successfully');
+        await Future.delayed(const Duration(seconds: 1));
+        if (mounted) Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        _showToast('Error: $e', isSuccess: false);
       }
     }
+  }
+
+  InputDecoration _buildInputDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: Colors.grey[600]),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey[300]!),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: Colors.grey[300]!),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE53935), width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    );
   }
 
   @override
@@ -90,8 +203,20 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     final levels = ref.watch(masterDataControllerProvider(MasterDataType.level));
 
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: Text(widget.user != null ? 'Edit User' : 'New User'),
+        title: Text(
+          widget.user != null ? 'Edit User' : 'New User',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
         actions: [
           if (widget.user != null)
             IconButton(
@@ -117,7 +242,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
 
                 if (confirm == true) {
                   await ref.read(userControllerProvider.notifier).deleteUser(widget.user!.id);
-                  if (mounted) {
+                  if (context.mounted) {
                     Navigator.pop(context);
                   }
                 }
@@ -128,16 +253,75 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           children: [
-            Text('Identity', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            // Profile Picture Upload Area
+            Center(
+              child: Stack(
+                children: [
+                  Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[200],
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                      image: widget.user?.photoUrl != null
+                          ? DecorationImage(
+                              image: NetworkImage(widget.user!.photoUrl!),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: widget.user?.photoUrl == null
+                        ? const Icon(Icons.person, size: 60, color: Colors.grey)
+                        : null,
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFE53935),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.camera_alt, size: 20, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Center(
+              child: Text(
+                "Tap to upload photo",
+                style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w500),
+              ),
+            ),
+            const SizedBox(height: 32),
+
+            // Identity
+            Text("Identity",
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                )),
+            const SizedBox(height: 16),
+            
             Row(
               children: [
                 Expanded(
                   child: TextFormField(
                     controller: _firstNameController,
-                    decoration: const InputDecoration(labelText: 'First Name', border: OutlineInputBorder()),
+                    decoration: _buildInputDecoration('First Name', Icons.person_outline),
                     validator: (v) => v?.isEmpty == true ? 'Required' : null,
                   ),
                 ),
@@ -145,7 +329,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                 Expanded(
                   child: TextFormField(
                     controller: _lastNameController,
-                    decoration: const InputDecoration(labelText: 'Last Name', border: OutlineInputBorder()),
+                    decoration: _buildInputDecoration('Last Name', Icons.person_outline),
                     validator: (v) => v?.isEmpty == true ? 'Required' : null,
                   ),
                 ),
@@ -154,57 +338,110 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _emailController,
-              decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder()),
+              decoration: _buildInputDecoration('Email', Icons.email_outlined),
               validator: (v) => v?.isEmpty == true ? 'Required' : null,
             ),
             const SizedBox(height: 24),
 
-            Text('Organization', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<UserRole>(
-              initialValue: _selectedRole,
-              decoration: const InputDecoration(labelText: 'Role', border: OutlineInputBorder()),
-              items: UserRole.values.map((role) {
-                return DropdownMenuItem(
-                  value: role,
-                  child: Text(role.toString().split('.').last.toUpperCase()),
-                );
-              }).toList(),
-              onChanged: (val) => setState(() => _selectedRole = val!),
+            // Organization
+            Text("Organization",
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                )),
+            const SizedBox(height: 16),
+            
+            InputDecorator(
+              decoration: _buildInputDecoration('Role', Icons.badge_outlined),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<UserRole>(
+                  value: _selectedRole,
+                  isDense: true,
+                  isExpanded: true,
+                  items: UserRole.values.map((role) {
+                    return DropdownMenuItem(
+                      value: role,
+                      child: Text(role.toString().split('.').last.toUpperCase()),
+                    );
+                  }).toList(),
+                  onChanged: (val) => setState(() => _selectedRole = val!),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedDepartment,
-              decoration: const InputDecoration(labelText: 'Department', border: OutlineInputBorder()),
-              items: departments is MasterDataLoaded
-                  ? departments.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()
-                  : [],
-              onChanged: (val) => setState(() => _selectedDepartment = val),
+            
+            InputDecorator(
+              decoration: _buildInputDecoration('Department', Icons.business),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedDepartment,
+                  isDense: true,
+                  isExpanded: true,
+                  items: departments is MasterDataLoaded
+                      ? departments.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()
+                      : [],
+                  onChanged: (val) => setState(() => _selectedDepartment = val),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedBuilding,
-              decoration: const InputDecoration(labelText: 'Building', border: OutlineInputBorder()),
-              items: buildings is MasterDataLoaded
-                  ? buildings.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()
-                  : [],
-              onChanged: (val) => setState(() => _selectedBuilding = val),
+            
+            InputDecorator(
+              decoration: _buildInputDecoration('Building', Icons.location_city),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedBuilding,
+                  isDense: true,
+                  isExpanded: true,
+                  items: buildings is MasterDataLoaded
+                      ? buildings.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()
+                      : [],
+                  onChanged: (val) => setState(() => _selectedBuilding = val),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedLevel,
-              decoration: const InputDecoration(labelText: 'Level', border: OutlineInputBorder()),
-              items: levels is MasterDataLoaded
-                  ? levels.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()
-                  : [],
-              onChanged: (val) => setState(() => _selectedLevel = val),
+            
+            InputDecorator(
+              decoration: _buildInputDecoration('Level', Icons.layers),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedLevel,
+                  isDense: true,
+                  isExpanded: true,
+                  items: levels is MasterDataLoaded
+                      ? levels.items.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList()
+                      : [],
+                  onChanged: (val) => setState(() => _selectedLevel = val),
+                ),
+              ),
             ),
             const SizedBox(height: 32),
             
-            FilledButton(
-              onPressed: _submit,
-              child: Text(widget.user != null ? 'Update User' : 'Create User'),
+            // Save Button
+            SizedBox(
+              height: 56,
+              child: ElevatedButton(
+                onPressed: _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE53935),
+                  foregroundColor: Colors.white,
+                  elevation: 4,
+                  shadowColor: const Color(0xFFE53935).withValues(alpha: 0.4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: Text(
+                  widget.user != null ? 'Update User' : 'Save User',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ),
+            const SizedBox(height: 40), // Space for toast
           ],
         ),
       ),
