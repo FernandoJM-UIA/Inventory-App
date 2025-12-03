@@ -121,6 +121,38 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.existingAsset != null ? "Edit Asset" : "New Asset"),
+        actions: [
+          if (widget.existingAsset != null)
+            IconButton(
+              icon: const Icon(Icons.delete),
+              onPressed: () async {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Delete Asset?'),
+                    content: const Text('This asset will be marked as written off.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirm == true) {
+                  await ref.read(assetControllerProvider.notifier).deleteAsset(widget.existingAsset!.id);
+                  if (mounted) {
+                    Navigator.pop(context);
+                  }
+                }
+              },
+            ),
+        ],
       ),
       body: state.isLoading
           ? const Center(child: CircularProgressIndicator())
