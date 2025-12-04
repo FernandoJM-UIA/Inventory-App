@@ -14,7 +14,9 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+
   final _passwordController = TextEditingController();
+  String _selectedLanguage = 'EN';
 
   @override
   void dispose() {
@@ -96,9 +98,74 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    _LanguageOption(flag: '🇺🇸', code: 'EN', isSelected: true),
-                    const SizedBox(width: 16),
-                    _LanguageOption(flag: '🇲🇽', code: 'ES', isSelected: false),
+                    PopupMenuButton<String>(
+                      initialValue: _selectedLanguage,
+                      onSelected: (String value) {
+                        setState(() {
+                          _selectedLanguage = value;
+                        });
+                      },
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      offset: const Offset(0, 40),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _selectedLanguage == 'EN' ? '🇺🇸' : '🇲🇽',
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _selectedLanguage,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.keyboard_arrow_down, size: 18, color: Colors.black54),
+                          ],
+                        ),
+                      ),
+                      itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                        const PopupMenuItem<String>(
+                          value: 'EN',
+                          child: Row(
+                            children: [
+                              Text('🇺🇸', style: TextStyle(fontSize: 18)),
+                              SizedBox(width: 12),
+                              Text('English', style: TextStyle(fontWeight: FontWeight.w500)),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem<String>(
+                          value: 'ES',
+                          child: Row(
+                            children: [
+                              Text('🇲🇽', style: TextStyle(fontSize: 18)),
+                              SizedBox(width: 12),
+                              Text('Español', style: TextStyle(fontWeight: FontWeight.w500)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -311,48 +378,4 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-class _LanguageOption extends StatelessWidget {
-  final String flag;
-  final String code;
-  final bool isSelected;
 
-  const _LanguageOption({
-    required this.flag,
-    required this.code,
-    required this.isSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: isSelected
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
-      ),
-      child: Row(
-        children: [
-          Text(flag, style: const TextStyle(fontSize: 16)),
-          const SizedBox(width: 6),
-          Text(
-            code,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: isSelected ? Colors.black87 : Colors.black54,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
