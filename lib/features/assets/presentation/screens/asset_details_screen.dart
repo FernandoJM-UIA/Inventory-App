@@ -64,7 +64,7 @@ class _AssetDetailsScreenState extends ConsumerState<AssetDetailsScreen> {
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () {
-              Navigator.pushReplacement(
+              Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (_) => AssetFormScreen(existingAsset: widget.asset),
