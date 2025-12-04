@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -363,15 +364,23 @@ class _AssetAssignmentScreenState extends ConsumerState<AssetAssignmentScreen> {
                                         decoration: BoxDecoration(
                                           color: Colors.grey[100],
                                           borderRadius: BorderRadius.circular(8),
-                                          image: DecorationImage(
-                                            image: NetworkImage(asset.imageUrl),
-                                            fit: BoxFit.cover,
-                                            onError: (_, __) {},
-                                          ),
                                         ),
-                                        child: asset.imageUrl.isEmpty
-                                            ? const Icon(Icons.inventory_2, color: Colors.grey)
-                                            : null,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: asset.imageUrl.isNotEmpty
+                                              ? (asset.imageUrl.startsWith('http')
+                                                  ? Image.network(
+                                                      asset.imageUrl,
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                                                    )
+                                                  : Image.file(
+                                                      File(asset.imageUrl),
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                                                    ))
+                                              : const Icon(Icons.inventory_2, color: Colors.grey),
+                                        ),
                                       ),
                                     );
                                   },

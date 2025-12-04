@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,9 @@ import '../providers/asset_providers.dart';
 import '../controllers/history_controller.dart';
 import 'asset_history_details_screen.dart';
 import 'add_asset_history_screen.dart';
+import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
+import 'package:inventory_ibero/features/user_management/presentation/controllers/user_controller.dart';
+import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
 
 class AssetHistoryListScreen extends ConsumerStatefulWidget {
   final Asset asset;
@@ -23,12 +27,15 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(historyControllerProvider.notifier).loadHistory(widget.asset.id);
+      ref.read(userControllerProvider.notifier).loadUsers();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final historyState = ref.watch(historyControllerProvider);
+    final userState = ref.watch(userControllerProvider);
+    final users = userState is UserLoaded ? userState.users : <User>[];
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
@@ -65,22 +72,30 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
             ),
             child: Row(
               children: [
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(12),
-                    image: DecorationImage(
-                      image: NetworkImage(widget.asset.imageUrl),
-                      fit: BoxFit.cover,
-                      onError: (_, __) {},
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: widget.asset.imageUrl.isNotEmpty
+                          ? (widget.asset.imageUrl.startsWith('http')
+                              ? Image.network(
+                                  widget.asset.imageUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                                )
+                              : Image.file(
+                                  File(widget.asset.imageUrl),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                                ))
+                          : const Icon(Icons.inventory_2, color: Colors.grey),
                     ),
                   ),
-                  child: widget.asset.imageUrl.isEmpty
-                      ? const Icon(Icons.inventory_2, color: Colors.grey)
-                      : null,
-                ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -158,6 +173,7 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
                       final log = historyState.logs[index];
                       return _TimelineItem(
                         log: log,
+                        users: users,
                         isFirst: index == 0,
                         isLast: index == historyState.logs.length - 1,
                         onTap: () {
@@ -209,12 +225,14 @@ class _AssetHistoryListScreenState extends ConsumerState<AssetHistoryListScreen>
 
 class _TimelineItem extends StatelessWidget {
   final AssetHistoryLog log;
+  final List<User> users;
   final bool isFirst;
   final bool isLast;
   final VoidCallback onTap;
 
   const _TimelineItem({
     required this.log,
+    required this.users,
     required this.isFirst,
     required this.isLast,
     required this.onTap,
@@ -363,13 +381,23 @@ class _TimelineItem extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            log.performedByUserId,
+                            _getUserName(log.performedByUserId),
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey[500],
                               fontWeight: FontWeight.w500,
                             ),
                           ),
+                          if (_getUserEmail(log.performedByUserId).isNotEmpty) ...[
+                             const SizedBox(width: 4),
+                             Text(
+                              '(${_getUserEmail(log.performedByUserId)})',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey[400],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ],
@@ -418,7 +446,8 @@ class _TimelineItem extends StatelessWidget {
       case AssetAction.created:
         return 'Asset Created';
       case AssetAction.assigned:
-        return 'Assigned to User';
+        final targetUser = users.where((u) => u.id == log.targetUserId).firstOrNull;
+        return targetUser != null ? 'Assigned to ${targetUser.firstName} ${targetUser.lastName}' : 'Assigned to User';
       case AssetAction.returned:
         return 'Returned to Inventory';
       case AssetAction.maintenance:
@@ -426,5 +455,15 @@ class _TimelineItem extends StatelessWidget {
       case AssetAction.audit:
         return 'Audit Completed';
     }
+  }
+
+  String _getUserName(String userId) {
+    final user = users.where((u) => u.id == userId).firstOrNull;
+    return user != null ? '${user.firstName} ${user.lastName}' : userId;
+  }
+
+  String _getUserEmail(String userId) {
+    final user = users.where((u) => u.id == userId).firstOrNull;
+    return user?.email ?? '';
   }
 }

@@ -372,8 +372,6 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
             DataColumn(label: Text('Name')),
             DataColumn(label: Text('Role')),
             DataColumn(label: Text('Email')),
-            DataColumn(label: Text('Role')),
-            DataColumn(label: Text('Email')),
             DataColumn(label: Text('Status')),
             DataColumn(label: Text('Actions')),
           ],

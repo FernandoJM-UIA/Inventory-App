@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventory_ibero/features/master_data/presentation/controllers/master_data_controller.dart';
 import 'package:inventory_ibero/features/master_data/presentation/providers/master_data_providers.dart';
@@ -670,7 +671,7 @@ class _AssetCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        "Updated recently", // Placeholder
+                        _formatDate(asset.createdAt),
                         style: TextStyle(
                           color: Colors.grey[500],
                           fontSize: 12,
@@ -721,6 +722,19 @@ class _AssetCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final aDate = DateTime(date.year, date.month, date.day);
+
+    if (aDate == today) {
+      return 'Today, ${DateFormat('h:mm a').format(date)}';
+    } else {
+      return DateFormat('MMM d, h:mm a').format(date);
+    }
   }
 }
 

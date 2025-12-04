@@ -70,7 +70,7 @@ class AssetInMemoryDataSource implements AssetDataSource {
 
   @override
   Future<List<AssetModel>> getAssets({AssetStatus? status, String? locationId}) async {
-    await Future.delayed(const Duration(milliseconds: 500));
+
     return _assets.where((asset) {
       if (status != null && asset.status != status) return false;
       if (locationId != null && asset.locationId != locationId) return false;
@@ -82,13 +82,13 @@ class AssetInMemoryDataSource implements AssetDataSource {
 
   @override
   Future<void> addAsset(AssetModel asset) async {
-    await Future.delayed(const Duration(milliseconds: 500));
+
     _assets.add(asset);
   }
 
   @override
   Future<void> updateAsset(AssetModel asset) async {
-    await Future.delayed(const Duration(milliseconds: 500));
+
     final index = _assets.indexWhere((a) => a.id == asset.id);
     if (index != -1) {
       _assets[index] = asset;
@@ -99,7 +99,7 @@ class AssetInMemoryDataSource implements AssetDataSource {
 
   @override
   Future<void> deleteAsset(String id) async {
-    await Future.delayed(const Duration(milliseconds: 500));
+
     final index = _assets.indexWhere((a) => a.id == id);
     if (index != -1) {
       final asset = _assets[index];
@@ -128,13 +128,13 @@ class AssetInMemoryDataSource implements AssetDataSource {
 
   @override
   Future<List<AssetHistoryLogModel>> getAssetHistory(String assetId) async {
-    await Future.delayed(const Duration(milliseconds: 500));
+
     return _historyLogs.where((log) => log.assetId == assetId).toList();
   }
 
   @override
   Future<void> logHistory(AssetHistoryLogModel log) async {
-    await Future.delayed(const Duration(milliseconds: 500));
+
     _historyLogs.add(log);
   }
 }
