@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart';
 import 'package:inventory_ibero/features/user_management/presentation/screens/user_list_screen.dart';
+import '../../../../features/auth/presentation/screens/login_screen.dart';
 import '../../../../features/auth/presentation/providers/auth_providers.dart';
 import '../../../../features/auth/presentation/controllers/auth_controller.dart';
 import '../../../../features/auth/domain/entities/user.dart';
@@ -53,6 +54,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Listen for logout
+    ref.listen<AuthState>(authControllerProvider, (previous, next) {
+      if (next is AuthInitial) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
+      }
+    });
+
     final authState = ref.watch(authControllerProvider);
     final isGuest = authState is AuthAuthenticated && authState.user.role == UserRole.guest;
 

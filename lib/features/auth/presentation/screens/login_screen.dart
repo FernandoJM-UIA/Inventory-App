@@ -271,7 +271,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   // Guest Link
                   TextButton(
                     onPressed: () {
-                      // Guest mode logic
+                      ref.read(authControllerProvider.notifier).loginAsGuest();
                     },
                     style: TextButton.styleFrom(
                       foregroundColor: Colors.grey[700],

@@ -55,6 +55,22 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
+  Future<void> loginAsGuest() async {
+    state = const AuthLoading();
+    // Simulate a short delay
+    await Future.delayed(const Duration(milliseconds: 500));
+    
+    final guestUser = User(
+      id: 'guest',
+      email: 'guest@inventory.app',
+      firstName: 'Guest',
+      lastName: 'User',
+      role: UserRole.guest,
+    );
+    
+    state = AuthAuthenticated(guestUser);
+  }
+
   Future<void> logout() async {
     await _repository.logout();
     state = const AuthInitial();
