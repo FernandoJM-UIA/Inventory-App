@@ -9,7 +9,11 @@ import '../providers/asset_providers.dart';
 import '../controllers/asset_controller.dart';
 import 'asset_history_list_screen.dart';
 import 'asset_form_screen.dart';
+
 import '../../../../core/services/export_service.dart';
+import '../../../../features/auth/presentation/providers/auth_providers.dart';
+import '../../../../features/auth/presentation/controllers/auth_controller.dart';
+import '../../../../features/auth/domain/entities/user.dart';
 
 class AssetListScreen extends ConsumerStatefulWidget {
   const AssetListScreen({super.key});
@@ -23,7 +27,12 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   String? _selectedLocationId;
   bool _isCardView = true;
   bool _isSortAscending = false;
+
   final TextEditingController _searchController = TextEditingController();
+  
+  // Bulk Selection
+  bool _isSelectionMode = false;
+  final Set<String> _selectedAssetIds = {};
 
   @override
   void initState() {
@@ -141,15 +150,39 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   @override
   Widget build(BuildContext context) {
     final assetState = ref.watch(assetControllerProvider);
+    final authState = ref.watch(authControllerProvider);
+    final isGuest = authState is AuthAuthenticated && authState.user.role == UserRole.guest;
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Text('Assets', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: _isSelectionMode 
+            ? Text('${_selectedAssetIds.length} Selected')
+            : const Text('Assets', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: true,
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
+        leading: _isSelectionMode
+            ? IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  setState(() {
+                    _isSelectionMode = false;
+                    _selectedAssetIds.clear();
+                  });
+                },
+              )
+            : null,
+        actions: [
+          if (_isSelectionMode && !isGuest)
+            IconButton(
+              icon: const Icon(Icons.delete, color: Color(0xFFE53935)),
+              onPressed: () {
+                _showBulkDeleteConfirmation(context);
+              },
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -273,8 +306,8 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                     return const Center(child: Text('No assets found.'));
                   }
                   return _isCardView
-                      ? _buildCardView(assetState.assets)
-                      : _buildTableView(assetState.assets);
+                      ? _buildCardView(assetState.assets, isGuest)
+                      : _buildTableView(assetState.assets, isGuest);
                 }
                 return const SizedBox.shrink();
               },
@@ -282,22 +315,24 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const AssetFormScreen(),
+      floatingActionButton: isGuest
+          ? null
+          : FloatingActionButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AssetFormScreen(),
+                  ),
+                );
+              },
+              backgroundColor: const Color(0xFFE53935),
+              child: const Icon(Icons.add, color: Colors.white),
             ),
-          );
-        },
-        backgroundColor: const Color(0xFFE53935),
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
     );
   }
 
-  Widget _buildCardView(List<Asset> assets) {
+  Widget _buildCardView(List<Asset> assets, bool isGuest) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: assets.length,
@@ -305,6 +340,38 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
         final asset = assets[index];
         return _AssetCard(
           asset: asset,
+          isGuest: isGuest,
+          isSelected: _selectedAssetIds.contains(asset.id),
+          isSelectionMode: _isSelectionMode,
+          onLongPress: isGuest ? null : () {
+            setState(() {
+              _isSelectionMode = true;
+              _selectedAssetIds.add(asset.id);
+            });
+          },
+          onSelect: (val) {
+             setState(() {
+                if (val == true) {
+                  _selectedAssetIds.add(asset.id);
+                } else {
+                  _selectedAssetIds.remove(asset.id);
+                  if (_selectedAssetIds.isEmpty) {
+                    _isSelectionMode = false;
+                  }
+                }
+             });
+          },
+          onEdit: () {
+             Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AssetFormScreen(existingAsset: asset),
+              ),
+            );
+          },
+          onDelete: () {
+            _showDeleteConfirmation(context, asset);
+          },
           onTap: () {
             Navigator.push(
               context,
@@ -318,16 +385,17 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
     );
   }
 
-  Widget _buildTableView(List<Asset> assets) {
+  Widget _buildTableView(List<Asset> assets, bool isGuest) {
     return SingleChildScrollView(
       scrollDirection: Axis.vertical,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
-          columns: const [
+          columns: [
             DataColumn(label: Text('Name')),
             DataColumn(label: Text('UIA')),
             DataColumn(label: Text('Status')),
+            if (!isGuest) const DataColumn(label: Text('Actions')),
           ],
           rows: assets.map((asset) {
             return DataRow(
@@ -343,6 +411,31 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                 DataCell(Text(asset.name)),
                 DataCell(Text(asset.uiaNumber)),
                 DataCell(_StatusBadge(status: asset.status, isSmall: true)),
+                if (!isGuest)
+                  DataCell(
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                          onPressed: () {
+                             Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => AssetFormScreen(existingAsset: asset),
+                              ),
+                            );
+                          },
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                          onPressed: () {
+                             _showDeleteConfirmation(context, asset);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             );
           }).toList(),
@@ -350,7 +443,64 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
       ),
     );
   }
-}
+  void _showDeleteConfirmation(BuildContext context, Asset asset) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Asset'),
+        content: Text('Are you sure you want to delete "${asset.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              ref.read(assetControllerProvider.notifier).deleteAsset(asset.id);
+              Navigator.pop(context);
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showBulkDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Assets'),
+        content: Text('Are you sure you want to delete ${_selectedAssetIds.length} assets?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              // Implement bulk delete in controller or loop
+              // For now, loop
+              for (final id in _selectedAssetIds) {
+                ref.read(assetControllerProvider.notifier).deleteAsset(id);
+              }
+              setState(() {
+                _selectedAssetIds.clear();
+                _isSelectionMode = false;
+              });
+              Navigator.pop(context);
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete All'),
+          ),
+        ],
+      ),
+    );
+  }
+  }
+
+
 
 class _ViewToggleButton extends StatelessWidget {
   final IconData icon;
@@ -395,8 +545,25 @@ class _ViewToggleButton extends StatelessWidget {
 class _AssetCard extends StatelessWidget {
   final Asset asset;
   final VoidCallback onTap;
+  final bool isGuest;
+  final bool isSelectionMode;
+  final bool isSelected;
+  final VoidCallback? onLongPress;
+  final ValueChanged<bool?>? onSelect;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
-  const _AssetCard({required this.asset, required this.onTap});
+  const _AssetCard({
+    required this.asset,
+    required this.onTap,
+    this.isGuest = false,
+    this.isSelectionMode = false,
+    this.isSelected = false,
+    this.onLongPress,
+    this.onSelect,
+    this.onEdit,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -416,12 +583,22 @@ class _AssetCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: isSelectionMode ? () => onSelect?.call(!isSelected) : onTap,
+          onLongPress: onLongPress,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
+                if (isSelectionMode)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Checkbox(
+                      value: isSelected,
+                      onChanged: onSelect,
+                      activeColor: const Color(0xFFE53935),
+                    ),
+                  ),
                 // Thumbnail
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
@@ -481,6 +658,28 @@ class _AssetCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     _StatusBadge(status: asset.status),
+                    if (!isGuest && !isSelectionMode) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          InkWell(
+                            onTap: onEdit,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.edit, size: 18, color: Colors.blue),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: onDelete,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.delete, size: 18, color: Colors.red),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ],

@@ -9,6 +9,8 @@ import 'package:inventory_ibero/features/master_data/presentation/providers/mast
 import 'package:inventory_ibero/features/master_data/domain/entities/master_data.dart';
 import '../controllers/user_controller.dart';
 import '../providers/user_providers.dart';
+import '../../../../features/auth/presentation/providers/auth_providers.dart';
+import '../../../../features/auth/presentation/controllers/auth_controller.dart';
 
 import 'user_form_screen.dart';
 
@@ -23,6 +25,10 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
   final _searchController = TextEditingController();
   String? _selectedDepartmentId;
   bool _isCardView = true;
+  
+  // Bulk Selection
+  bool _isSelectionMode = false;
+  final Set<String> _selectedUserIds = {};
 
   @override
   void initState() {
@@ -118,15 +124,58 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
   @override
   Widget build(BuildContext context) {
     final userState = ref.watch(userControllerProvider);
+    final authState = ref.watch(authControllerProvider);
+    
+    if (authState is AuthAuthenticated && authState.user.role == UserRole.guest) {
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.lock_outline, size: 64, color: Colors.grey),
+              SizedBox(height: 16),
+              Text(
+                'Access Restricted',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 8),
+              Text('Guest users cannot manage users.'),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Text('Users', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: _isSelectionMode
+            ? Text('${_selectedUserIds.length} Selected')
+            : const Text('Users', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: true,
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
+        leading: _isSelectionMode
+            ? IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  setState(() {
+                    _isSelectionMode = false;
+                    _selectedUserIds.clear();
+                  });
+                },
+              )
+            : null,
+        actions: [
+          if (_isSelectionMode)
+            IconButton(
+              icon: const Icon(Icons.delete, color: Color(0xFFE53935)),
+              onPressed: () {
+                _showBulkDeleteConfirmation(context);
+              },
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -268,6 +317,37 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
         final user = users[index];
         return _UserCard(
           user: user,
+          isSelected: _selectedUserIds.contains(user.id),
+          isSelectionMode: _isSelectionMode,
+          onLongPress: () {
+            setState(() {
+              _isSelectionMode = true;
+              _selectedUserIds.add(user.id);
+            });
+          },
+          onSelect: (val) {
+             setState(() {
+                if (val == true) {
+                  _selectedUserIds.add(user.id);
+                } else {
+                  _selectedUserIds.remove(user.id);
+                  if (_selectedUserIds.isEmpty) {
+                    _isSelectionMode = false;
+                  }
+                }
+             });
+          },
+          onEdit: () {
+             Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => UserFormScreen(user: user),
+              ),
+            );
+          },
+          onDelete: () {
+            _showDeleteConfirmation(context, user);
+          },
           onTap: () {
             Navigator.push(
               context,
@@ -291,7 +371,10 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
             DataColumn(label: Text('Name')),
             DataColumn(label: Text('Role')),
             DataColumn(label: Text('Email')),
+            DataColumn(label: Text('Role')),
+            DataColumn(label: Text('Email')),
             DataColumn(label: Text('Status')),
+            DataColumn(label: Text('Actions')),
           ],
           rows: users.map((user) {
             return DataRow(
@@ -308,6 +391,30 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                 DataCell(Text(user.role.toString().split('.').last.toUpperCase())),
                 DataCell(Text(user.email)),
                 DataCell(_StatusBadge(isActive: user.isActive, isSmall: true)),
+                DataCell(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit, size: 20, color: Colors.blue),
+                        onPressed: () {
+                           Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => UserFormScreen(user: user),
+                            ),
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                        onPressed: () {
+                           _showDeleteConfirmation(context, user);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               ],
             );
           }).toList(),
@@ -315,7 +422,63 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
       ),
     );
   }
+
+
+  void _showDeleteConfirmation(BuildContext context, User user) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete User'),
+        content: Text('Are you sure you want to delete "${user.firstName} ${user.lastName}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              ref.read(userControllerProvider.notifier).deleteUser(user.id);
+              Navigator.pop(context);
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showBulkDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Users'),
+        content: Text('Are you sure you want to delete ${_selectedUserIds.length} users?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              for (final id in _selectedUserIds) {
+                ref.read(userControllerProvider.notifier).deleteUser(id);
+              }
+              setState(() {
+                _selectedUserIds.clear();
+                _isSelectionMode = false;
+              });
+              Navigator.pop(context);
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete All'),
+          ),
+        ],
+      ),
+    );
+  }
 }
+
 
 class _ViewToggleButton extends StatelessWidget {
   final IconData icon;
@@ -357,11 +520,27 @@ class _ViewToggleButton extends StatelessWidget {
   }
 }
 
+
 class _UserCard extends StatelessWidget {
   final User user;
   final VoidCallback onTap;
+  final bool isSelectionMode;
+  final bool isSelected;
+  final VoidCallback? onLongPress;
+  final ValueChanged<bool?>? onSelect;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
-  const _UserCard({required this.user, required this.onTap});
+  const _UserCard({
+    required this.user,
+    required this.onTap,
+    this.isSelectionMode = false,
+    this.isSelected = false,
+    this.onLongPress,
+    this.onSelect,
+    this.onEdit,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -381,12 +560,22 @@ class _UserCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: isSelectionMode ? () => onSelect?.call(!isSelected) : onTap,
+          onLongPress: onLongPress,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
+                if (isSelectionMode)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Checkbox(
+                      value: isSelected,
+                      onChanged: onSelect,
+                      activeColor: const Color(0xFFE53935),
+                    ),
+                  ),
                 // Avatar
                 CircleAvatar(
                   radius: 24,
@@ -425,7 +614,34 @@ class _UserCard extends StatelessWidget {
                   ),
                 ),
                 // Status
-                _StatusBadge(isActive: user.isActive),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _StatusBadge(isActive: user.isActive),
+                    if (!isSelectionMode) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          InkWell(
+                            onTap: onEdit,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.edit, size: 18, color: Colors.blue),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: onDelete,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.delete, size: 18, color: Colors.red),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),

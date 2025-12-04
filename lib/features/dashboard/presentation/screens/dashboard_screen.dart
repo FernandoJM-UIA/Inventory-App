@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart';
 import 'package:inventory_ibero/features/user_management/presentation/screens/user_list_screen.dart';
+import '../../../../features/auth/presentation/providers/auth_providers.dart';
+import '../../../../features/auth/presentation/controllers/auth_controller.dart';
+import '../../../../features/auth/domain/entities/user.dart';
 
 import 'package:inventory_ibero/features/assets/presentation/screens/batch_assignment_screen.dart';
 import 'dashboard_home_screen.dart';
@@ -16,7 +19,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int _selectedIndex = 0;
 
-  final List<Widget> _screens = [
+  final List<Widget> _allScreens = [
     const DashboardHomeScreen(),
     const AssetListScreen(),
     const _PlaceholderScreen(title: "Scan Asset"), // Placeholder for Scan
@@ -24,7 +27,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     const BatchAssignmentScreen(),
   ];
 
-  void _onItemTapped(int index) {
+  void _onItemTapped(int index, bool isGuest) {
+    // Adjust index for scan button if guest (Scan is index 2 in full list, but guest list is shorter)
+    // Full list: [Home, Assets, Scan, Users, Batch]
+    // Guest list: [Home, Assets, Scan]
+    
+    // If guest, index maps directly to 0, 1, 2.
+    // If not guest, index maps directly to 0, 1, 2, 3, 4.
+    
+    // Scan button logic
     if (index == 2) {
       // Mock Scan Action
       ScaffoldMessenger.of(context).showSnackBar(
@@ -42,10 +53,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authState = ref.watch(authControllerProvider);
+    final isGuest = authState is AuthAuthenticated && authState.user.role == UserRole.guest;
+
+    final currentScreens = isGuest 
+        ? _allScreens.sublist(0, 3) // Home, Assets, Scan
+        : _allScreens;
+
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,
-        children: _screens,
+        children: currentScreens,
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -59,7 +77,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
         child: BottomNavigationBar(
           currentIndex: _selectedIndex,
-          onTap: _onItemTapped,
+          onTap: (index) => _onItemTapped(index, isGuest),
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
           selectedItemColor: const Color(0xFFE53935), // Red accent
@@ -68,27 +86,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
           elevation: 0,
-          items: const [
-            BottomNavigationBarItem(
+          items: [
+            const BottomNavigationBarItem(
               icon: Icon(Icons.home_rounded),
               label: 'Home',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: Icon(Icons.inventory_2_outlined),
               label: 'Assets',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: _ScanButtonIcon(),
               label: '', // Empty label for the center button
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.people_outline),
-              label: 'Users',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.playlist_add_check),
-              label: 'Batch Assign',
-            ),
+            if (!isGuest) ...[
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.people_outline),
+                label: 'Users',
+              ),
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.playlist_add_check),
+                label: 'Batch Assign',
+              ),
+            ],
           ],
         ),
       ),
