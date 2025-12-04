@@ -148,7 +148,6 @@ class AssetLocalDataSource implements AssetDataSource {
       await _saveAssets(assets);
     }
   }
-
   @override
   Future<void> deleteAsset(String id) async {
     final assets = await getAssets();
@@ -190,5 +189,17 @@ class AssetLocalDataSource implements AssetDataSource {
     final logs = jsonList.map((json) => AssetHistoryLogModel.fromJson(json)).toList();
     
     return logs.where((l) => l.targetUserId == userId).toList();
+  }
+
+  @override
+  Future<List<AssetHistoryLogModel>> getRecentHistory({int limit = 5}) async {
+    final historyString = await _storage.getString(_historyKey);
+    if (historyString == null) return [];
+
+    final List<dynamic> jsonList = jsonDecode(historyString);
+    final logs = jsonList.map((json) => AssetHistoryLogModel.fromJson(json)).toList();
+    
+    logs.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return logs.take(limit).toList();
   }
 }

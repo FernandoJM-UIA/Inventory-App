@@ -14,4 +14,5 @@ abstract class AssetRepository {
   Future<List<Asset>> getAssetsByUserId(String userId);
   Future<Map<String, int>> getAssetStats();
   Future<List<AssetHistoryLog>> getHistoryByUserId(String userId);
+  Future<List<AssetHistoryLog>> getRecentHistory({int limit = 5});
 }

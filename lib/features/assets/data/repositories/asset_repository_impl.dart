@@ -247,4 +247,14 @@ class AssetRepositoryImpl implements AssetRepository {
       throw const ServerFailure('Failed to fetch user history');
     }
   }
+
+  @override
+  Future<List<AssetHistoryLog>> getRecentHistory({int limit = 5}) async {
+    try {
+      final models = await dataSource.getRecentHistory(limit: limit);
+      return models;
+    } catch (e) {
+      throw const ServerFailure('Failed to fetch recent history');
+    }
+  }
 }

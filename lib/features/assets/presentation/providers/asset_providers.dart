@@ -8,6 +8,7 @@ import '../../../../core/providers/storage_providers.dart';
 import '../controllers/asset_controller.dart';
 import '../controllers/history_controller.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../../core/services/scanner_service.dart';
 
 // DataSource Provider - Swapped to Local Storage
 final assetDataSourceProvider = Provider<AssetDataSource>((ref) {
@@ -44,4 +45,8 @@ final userHistoryControllerProvider = StateNotifierProvider<HistoryController, H
 final userAssetsProvider = FutureProvider.family<List<Asset>, String>((ref, userId) async {
   final repository = ref.watch(assetRepositoryProvider);
   return repository.getAssetsByUserId(userId);
+});
+
+final scannerServiceProvider = Provider<ScannerService>((ref) {
+  return ScannerService();
 });

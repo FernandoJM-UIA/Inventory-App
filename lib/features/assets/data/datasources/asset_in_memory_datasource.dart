@@ -194,5 +194,11 @@ class AssetInMemoryDataSource implements AssetDataSource {
   Future<List<AssetHistoryLogModel>> getHistoryByUserId(String userId) async {
     return _historyLogs.where((log) => log.targetUserId == userId).toList();
   }
+  @override
+  Future<List<AssetHistoryLogModel>> getRecentHistory({int limit = 5}) async {
+    final sortedLogs = List<AssetHistoryLogModel>.from(_historyLogs)
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return sortedLogs.take(limit).toList();
+  }
 }
 

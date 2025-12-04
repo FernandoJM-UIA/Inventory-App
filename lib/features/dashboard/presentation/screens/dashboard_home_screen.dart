@@ -5,6 +5,10 @@ import 'package:inventory_ibero/features/auth/presentation/providers/auth_provid
 import 'package:inventory_ibero/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
 
+import 'package:intl/intl.dart';
+import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
+
+
 class DashboardHomeScreen extends ConsumerStatefulWidget {
   const DashboardHomeScreen({super.key});
 
@@ -19,6 +23,7 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
     'available': 0,
     'maintenance': 0,
   };
+  List<AssetHistoryLog> _recentHistory = [];
   bool _isLoading = true;
 
   @override
@@ -31,11 +36,13 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
     try {
       final stats = await ref.read(assetRepositoryProvider).getAssetStats();
       final users = await ref.read(userRepositoryProvider).getUsers();
+      final history = await ref.read(assetRepositoryProvider).getRecentHistory();
       
       if (mounted) {
         setState(() {
           _stats = stats;
           _stats['users'] = users.length;
+          _recentHistory = history;
           _isLoading = false;
         });
       }
@@ -137,6 +144,17 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
       ),
     );
   }
+
+  Future<void> _handleScan() async {
+    final scanner = ref.read(scannerServiceProvider);
+    final code = await scanner.scanBarcode(context);
+    if (code != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Scanned: $code')),
+      );
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +298,9 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
           color: const Color(0xFFE53935),
           backgroundColor: Colors.white,
           isAlert: true,
+          onTap: () {
+             // Navigate to maintenance list if needed
+          },
         ),
         _StatCard(
           title: "Total Users",
@@ -293,73 +314,87 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
   }
 
   Widget _buildQuickScanCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE53935), Color(0xFFFF5252)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return GestureDetector(
+      onTap: _handleScan,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFE53935), Color(0xFFFF5252)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFE53935).withValues(alpha: 0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE53935).withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(12),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 32),
             ),
-            child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 32),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  "Quick Scan",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    "Quick Scan",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "Scan asset QR code for details",
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 14,
+                  const SizedBox(height: 4),
+                  Text(
+                    "Scan asset QR code for details",
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      fontSize: 14,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
-        ],
+            const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildRecentActivityList() {
-    final activities = [
-      {'title': 'MacBook Pro assigned', 'subtitle': 'To John Doe • 2 mins ago', 'icon': Icons.laptop_mac},
-      {'title': 'Projector returned', 'subtitle': 'From Conference Room A • 1 hr ago', 'icon': Icons.videocam},
-      {'title': 'New Asset Added', 'subtitle': 'Dell Monitor 27" • 3 hrs ago', 'icon': Icons.add_circle_outline},
-    ];
+    if (_recentHistory.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Center(
+          child: Text(
+            'No recent activity.',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ),
+      );
+    }
 
     return Column(
-      children: activities.map((activity) {
+      children: _recentHistory.map((log) {
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
@@ -377,21 +412,55 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
             leading: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: _getActionColor(log.action).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(activity['icon'] as IconData, color: Colors.black87),
+              child: Icon(_getActionIcon(log.action), color: _getActionColor(log.action)),
             ),
             title: Text(
-              activity['title'] as String,
+              _getActionTitle(log.action),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text(activity['subtitle'] as String),
+            subtitle: Text(
+              '${DateFormat('MMM d, h:mm a').format(log.timestamp)} • ${log.notes}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           ),
         );
       }).toList(),
     );
+  }
+
+  Color _getActionColor(AssetAction action) {
+    switch (action) {
+      case AssetAction.created: return Colors.green;
+      case AssetAction.assigned: return Colors.blue;
+      case AssetAction.returned: return Colors.orange;
+      case AssetAction.maintenance: return Colors.red;
+      case AssetAction.audit: return Colors.purple;
+    }
+  }
+
+  IconData _getActionIcon(AssetAction action) {
+    switch (action) {
+      case AssetAction.created: return Icons.add_circle_outline;
+      case AssetAction.assigned: return Icons.assignment_ind_outlined;
+      case AssetAction.returned: return Icons.assignment_return_outlined;
+      case AssetAction.maintenance: return Icons.build_circle_outlined;
+      case AssetAction.audit: return Icons.fact_check_outlined;
+    }
+  }
+
+  String _getActionTitle(AssetAction action) {
+    switch (action) {
+      case AssetAction.created: return 'Asset Created';
+      case AssetAction.assigned: return 'Assigned';
+      case AssetAction.returned: return 'Returned';
+      case AssetAction.maintenance: return 'Maintenance';
+      case AssetAction.audit: return 'Audit';
+    }
   }
 }
 
@@ -402,6 +471,7 @@ class _StatCard extends StatelessWidget {
   final Color color;
   final Color backgroundColor;
   final bool isAlert;
+  final VoidCallback? onTap;
 
   const _StatCard({
     required this.title,
@@ -410,63 +480,67 @@ class _StatCard extends StatelessWidget {
     required this.color,
     required this.backgroundColor,
     this.isAlert = false,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-        border: isAlert ? Border.all(color: color.withValues(alpha: 0.3), width: 1) : null,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    value,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: isAlert ? color : Colors.black87,
-                        ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
-                        fontWeight: FontWeight.w500,
-                      ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
+          border: isAlert ? Border.all(color: color.withValues(alpha: 0.3), width: 1) : null,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 20),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      value,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: isAlert ? color : Colors.black87,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.grey[600],
+                          fontWeight: FontWeight.w500,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
