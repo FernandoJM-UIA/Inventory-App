@@ -6,6 +6,7 @@ import 'package:inventory_ibero/features/user_management/presentation/providers/
 import '../../domain/entities/asset.dart';
 import '../controllers/asset_controller.dart';
 import '../providers/asset_providers.dart';
+import '../../../../core/services/scanner_service.dart';
 
 class AssetAssignmentScreen extends ConsumerStatefulWidget {
   const AssetAssignmentScreen({super.key});
@@ -60,6 +61,38 @@ class _AssetAssignmentScreenState extends ConsumerState<AssetAssignmentScreen> {
       setState(() {
         _deadlineDate = picked;
       });
+    }
+  }
+
+  Future<void> _scanAsset() async {
+    final code = await ScannerService().scanBarcode(context);
+    if (code == null) return;
+
+    final assetState = ref.read(assetControllerProvider);
+    if (assetState is! AssetLoaded) return;
+
+    try {
+      final asset = assetState.assets.firstWhere(
+        (a) => a.id == code || a.serialNumber == code || a.uiaNumber == code,
+      );
+
+      if (asset.status != AssetStatus.available) {
+        if (mounted) {
+          _showToast('Asset is not available: ${asset.status.toString().split('.').last}', isError: true);
+        }
+        return;
+      }
+
+      setState(() {
+        _selectedAssetIds.add(asset.id);
+      });
+      if (mounted) {
+        _showToast('Added ${asset.name}', isSuccess: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        _showToast('Asset not found: $code', isError: true);
+      }
     }
   }
 
@@ -221,7 +254,18 @@ class _AssetAssignmentScreenState extends ConsumerState<AssetAssignmentScreen> {
                     const SizedBox(height: 24),
 
                     // Asset Selection Card
-                    _buildSectionTitle('Select Assets'),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildSectionTitle('Select Assets'),
+                        TextButton.icon(
+                          onPressed: _scanAsset,
+                          icon: const Icon(Icons.qr_code_scanner, size: 18),
+                          label: const Text('Scan to Add'),
+                          style: TextButton.styleFrom(foregroundColor: const Color(0xFFE53935)),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(

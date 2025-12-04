@@ -8,11 +8,13 @@ import 'package:inventory_ibero/features/master_data/presentation/providers/mast
 import 'package:inventory_ibero/features/master_data/domain/entities/master_data.dart';
 import '../../domain/entities/asset.dart';
 import '../providers/asset_providers.dart';
+import '../../../../core/services/scanner_service.dart';
 
 class AssetFormScreen extends ConsumerStatefulWidget {
   final Asset? existingAsset;
+  final String? initialUiaNumber;
 
-  const AssetFormScreen({super.key, this.existingAsset});
+  const AssetFormScreen({super.key, this.existingAsset, this.initialUiaNumber});
 
   @override
   ConsumerState<AssetFormScreen> createState() => _AssetFormScreenState();
@@ -48,7 +50,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
     final asset = widget.existingAsset;
     _nameController = TextEditingController(text: asset?.name ?? '');
     _serialController = TextEditingController(text: asset?.serialNumber ?? '');
-    _uiaController = TextEditingController(text: asset?.uiaNumber ?? '');
+    _uiaController = TextEditingController(text: asset?.uiaNumber ?? widget.initialUiaNumber ?? '');
     _notesController = TextEditingController(text: asset?.customNotes ?? '');
     _assignedUserController = TextEditingController(text: asset?.assignedUserId ?? '');
     
@@ -192,6 +194,17 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       }
     } catch (e) {
       _showToast('Failed to pick image: $e', isSuccess: false);
+    }
+  }
+
+
+
+  Future<void> _scanUiaNumber() async {
+    final code = await ScannerService().scanBarcode(context);
+    if (code != null) {
+      setState(() {
+        _uiaController.text = code;
+      });
     }
   }
 
@@ -372,7 +385,12 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                       Expanded(
                         child: TextFormField(
                           controller: _uiaController,
-                          decoration: _buildInputDecoration("UIA Number", Icons.barcode_reader),
+                          decoration: _buildInputDecoration("UIA Number", Icons.barcode_reader).copyWith(
+                            suffixIcon: IconButton(
+                              icon: const Icon(Icons.qr_code_scanner, color: Color(0xFFE53935)),
+                              onPressed: _scanUiaNumber,
+                            ),
+                          ),
                           validator: (value) => value == null || value.isEmpty ? "Required" : null,
                         ),
                       ),

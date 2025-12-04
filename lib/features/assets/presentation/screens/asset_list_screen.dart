@@ -17,7 +17,9 @@ import '../../../../features/auth/presentation/controllers/auth_controller.dart'
 import '../../../../features/auth/domain/entities/user.dart';
 
 class AssetListScreen extends ConsumerStatefulWidget {
-  const AssetListScreen({super.key});
+  final String? initialSearchQuery;
+
+  const AssetListScreen({super.key, this.initialSearchQuery});
 
   @override
   ConsumerState<AssetListScreen> createState() => _AssetListScreenState();
@@ -38,8 +40,13 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSearchQuery != null) {
+      _searchController.text = widget.initialSearchQuery!;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(assetControllerProvider.notifier).loadAssets();
+      ref.read(assetControllerProvider.notifier).loadAssets(
+        searchQuery: widget.initialSearchQuery,
+      );
     });
   }
 

@@ -8,6 +8,10 @@ import '../../../../features/auth/presentation/controllers/auth_controller.dart'
 import '../../../../features/auth/domain/entities/user.dart';
 
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_assignment_screen.dart';
+import 'package:inventory_ibero/features/assets/presentation/screens/asset_form_screen.dart';
+import 'package:inventory_ibero/features/assets/presentation/controllers/asset_controller.dart';
+import 'package:inventory_ibero/features/assets/presentation/providers/asset_providers.dart';
+import 'package:inventory_ibero/core/services/scanner_service.dart';
 import 'dashboard_home_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -19,35 +23,82 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int _selectedIndex = 0;
+  String? _scannedQuery;
 
-  final List<Widget> _allScreens = [
+  List<Widget> get _allScreens => [
     const DashboardHomeScreen(),
-    const AssetListScreen(),
+    AssetListScreen(key: ValueKey(_scannedQuery), initialSearchQuery: _scannedQuery),
     const _PlaceholderScreen(title: "Scan Asset"), // Placeholder for Scan
     const UserListScreen(),
     const AssetAssignmentScreen(),
   ];
 
-  void _onItemTapped(int index, bool isGuest) {
-    // Adjust index for scan button if guest (Scan is index 2 in full list, but guest list is shorter)
-    // Full list: [Home, Assets, Scan, Users, Batch]
-    // Guest list: [Home, Assets, Scan]
-    
-    // If guest, index maps directly to 0, 1, 2.
-    // If not guest, index maps directly to 0, 1, 2, 3, 4.
-    
+  Future<void> _onItemTapped(int index, bool isGuest) async {
     // Scan button logic
     if (index == 2) {
-      // Mock Scan Action
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Scanner Mock: Camera would open here')),
-      );
+      final code = await ScannerService().scanBarcode(context);
+      if (code != null) {
+        final assetState = ref.read(assetControllerProvider);
+        bool assetExists = false;
+        
+        if (assetState is AssetLoaded) {
+          assetExists = assetState.assets.any((a) => a.uiaNumber == code || a.serialNumber == code || a.id == code);
+        }
+
+        if (assetExists) {
+          setState(() {
+            _scannedQuery = code;
+            _selectedIndex = 1; // Go to Assets tab
+          });
+        } else {
+          if (mounted) {
+            _showAssetNotFoundDialog(code);
+          }
+        }
+      }
       return;
     }
 
     setState(() {
       _selectedIndex = index;
+      // Clear scan query if navigating away from assets or just resetting
+      if (index != 1) {
+        _scannedQuery = null;
+      }
     });
+  }
+
+  Future<void> _showAssetNotFoundDialog(String code) async {
+    return showDialog<void>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Asset Not Found'),
+          content: Text('No asset found with code "$code".\n\nWould you like to add a new asset with this UIA Number?'),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE53935)),
+              child: const Text('Add Asset'),
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => AssetFormScreen(initialUiaNumber: code),
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
 
 
