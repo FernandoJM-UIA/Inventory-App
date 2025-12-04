@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventory_ibero/features/master_data/presentation/controllers/master_data_controller.dart';
@@ -8,6 +9,7 @@ import '../providers/asset_providers.dart';
 import '../controllers/asset_controller.dart';
 import 'asset_history_list_screen.dart';
 import 'asset_form_screen.dart';
+import '../../../../core/services/export_service.dart';
 
 class AssetListScreen extends ConsumerStatefulWidget {
   const AssetListScreen({super.key});
@@ -20,6 +22,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
   AssetStatus? _selectedStatus;
   String? _selectedLocationId;
   bool _isCardView = true;
+  bool _isSortAscending = false;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -40,6 +43,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
     ref.read(assetControllerProvider.notifier).loadAssets(
           status: _selectedStatus,
           locationId: _selectedLocationId,
+          searchQuery: _searchController.text,
         );
   }
 
@@ -177,7 +181,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                     contentPadding: const EdgeInsets.symmetric(vertical: 0),
                   ),
                   onChanged: (val) {
-                    // Implement search logic if needed
+                    _onFilterChanged();
                   },
                 ),
                 const SizedBox(height: 12),
@@ -208,12 +212,48 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                     ),
                     IconButton(
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Export functionality coming soon')),
+                        showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Export Assets'),
+                            content: const Text('Choose export format:'),
+                            actions: [
+                              TextButton(
+                                onPressed: () async {
+                                  Navigator.pop(context);
+                                  final assets = (assetState is AssetLoaded) ? assetState.assets : <Asset>[];
+                                  if (assets.isNotEmpty) {
+                                    await ExportService().exportAssetsToCsv(assets);
+                                  }
+                                },
+                                child: const Text('CSV'),
+                              ),
+                              TextButton(
+                                onPressed: () async {
+                                  Navigator.pop(context);
+                                  final assets = (assetState is AssetLoaded) ? assetState.assets : <Asset>[];
+                                  if (assets.isNotEmpty) {
+                                    await ExportService().exportAssetsToPdf(assets);
+                                  }
+                                },
+                                child: const Text('PDF'),
+                              ),
+                            ],
+                          ),
                         );
                       },
                       icon: const Icon(Icons.download_rounded),
                       tooltip: 'Export',
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _isSortAscending = !_isSortAscending;
+                        });
+                        ref.read(assetControllerProvider.notifier).sortAssets(_isSortAscending);
+                      },
+                      icon: Icon(_isSortAscending ? Icons.arrow_upward : Icons.arrow_downward),
+                      tooltip: _isSortAscending ? 'Sort Oldest First' : 'Sort Newest First',
                     ),
                   ],
                 ),
@@ -390,11 +430,17 @@ class _AssetCard extends StatelessWidget {
                     height: 60,
                     color: Colors.grey[100],
                     child: asset.imageUrl.isNotEmpty
-                        ? Image.network(
-                            asset.imageUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
-                          )
+                        ? (asset.imageUrl.startsWith('http')
+                            ? Image.network(
+                                asset.imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                              )
+                            : Image.file(
+                                File(asset.imageUrl),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.grey),
+                              ))
                         : const Icon(Icons.image, color: Colors.grey),
                   ),
                 ),

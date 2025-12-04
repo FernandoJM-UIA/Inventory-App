@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:inventory_ibero/features/auth/domain/entities/user.dart';
@@ -25,7 +27,11 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
   UserRole _selectedRole = UserRole.employee;
   String? _selectedDepartment;
   String? _selectedBuilding;
+
   String? _selectedLevel;
+  String? _selectedImagePath;
+
+  final ImagePicker _picker = ImagePicker();
 
   // Animation for Toast
   late AnimationController _toastController;
@@ -135,6 +141,49 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
     _toastEntry = null;
   }
 
+  Future<void> _pickImage() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Wrap(
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Gallery'),
+                onTap: () {
+                  _getImage(ImageSource.gallery);
+                  Navigator.of(context).pop();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera),
+                title: const Text('Camera'),
+                onTap: () {
+                  _getImage(ImageSource.camera);
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _getImage(ImageSource source) async {
+    try {
+      final XFile? image = await _picker.pickImage(source: source);
+      if (image != null) {
+        setState(() {
+          _selectedImagePath = image.path;
+        });
+      }
+    } catch (e) {
+      _showToast('Failed to pick image: $e', isSuccess: false);
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       _showToast("Please check the fields", isSuccess: false);
@@ -152,7 +201,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
       buildingId: _selectedBuilding,
       levelId: _selectedLevel,
       isActive: widget.user?.isActive ?? true,
-      photoUrl: widget.user?.photoUrl,
+      photoUrl: _selectedImagePath ?? widget.user?.photoUrl,
     );
 
     try {
@@ -257,46 +306,54 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> with SingleTick
           children: [
             // Profile Picture Upload Area
             Center(
-              child: Stack(
-                children: [
-                  Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[200],
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                      image: widget.user?.photoUrl != null
-                          ? DecorationImage(
-                              image: NetworkImage(widget.user!.photoUrl!),
-                              fit: BoxFit.cover,
-                            )
+              child: GestureDetector(
+                onTap: _pickImage,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                        image: _selectedImagePath != null
+                            ? DecorationImage(
+                                image: FileImage(File(_selectedImagePath!)),
+                                fit: BoxFit.cover,
+                              )
+                            : (widget.user?.photoUrl != null
+                                ? DecorationImage(
+                                    image: NetworkImage(widget.user!.photoUrl!),
+                                    fit: BoxFit.cover,
+                                  )
+                                : null),
+                      ),
+                      child: (_selectedImagePath == null && widget.user?.photoUrl == null)
+                          ? const Icon(Icons.person, size: 60, color: Colors.grey)
                           : null,
                     ),
-                    child: widget.user?.photoUrl == null
-                        ? const Icon(Icons.person, size: 60, color: Colors.grey)
-                        : null,
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE53935),
-                        shape: BoxShape.circle,
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE53935),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.camera_alt, size: 20, color: Colors.white),
                       ),
-                      child: const Icon(Icons.camera_alt, size: 20, color: Colors.white),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

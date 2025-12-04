@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../domain/entities/asset.dart';
 
@@ -48,12 +49,23 @@ class AssetCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    width: 60,
+                    height: 60,
                     decoration: BoxDecoration(
                       color: Colors.grey[100],
                       borderRadius: BorderRadius.circular(8),
+                      image: asset.imageUrl.isNotEmpty
+                          ? DecorationImage(
+                              image: asset.imageUrl.startsWith('http')
+                                  ? NetworkImage(asset.imageUrl)
+                                  : FileImage(File(asset.imageUrl)) as ImageProvider,
+                              fit: BoxFit.cover,
+                            )
+                          : null,
                     ),
-                    child: const Icon(Icons.devices, color: Colors.grey),
+                    child: asset.imageUrl.isEmpty
+                        ? const Icon(Icons.devices, color: Colors.grey)
+                        : null,
                   ),
                   const SizedBox(width: 16),
                   Expanded(

@@ -1,11 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/export_service.dart';
+import '../../../../features/auth/domain/entities/user.dart';
 import 'package:inventory_ibero/features/master_data/presentation/controllers/master_data_controller.dart';
 import 'package:inventory_ibero/features/master_data/presentation/providers/master_data_providers.dart';
 import 'package:inventory_ibero/features/master_data/domain/entities/master_data.dart';
 import '../controllers/user_controller.dart';
 import '../providers/user_providers.dart';
-import '../../../../features/auth/domain/entities/user.dart';
+
 import 'user_form_screen.dart';
 
 class UserListScreen extends ConsumerStatefulWidget {
@@ -181,8 +185,34 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                     ),
                     IconButton(
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Export functionality coming soon')),
+                        showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Export Users'),
+                            content: const Text('Choose export format:'),
+                            actions: [
+                              TextButton(
+                                onPressed: () async {
+                                  Navigator.pop(context);
+                                  final users = (userState is UserLoaded) ? userState.users : <User>[];
+                                  if (users.isNotEmpty) {
+                                    await ExportService().exportUsersToCsv(users);
+                                  }
+                                },
+                                child: const Text('CSV'),
+                              ),
+                              TextButton(
+                                onPressed: () async {
+                                  Navigator.pop(context);
+                                  final users = (userState is UserLoaded) ? userState.users : <User>[];
+                                  if (users.isNotEmpty) {
+                                    await ExportService().exportUsersToPdf(users);
+                                  }
+                                },
+                                child: const Text('PDF'),
+                              ),
+                            ],
+                          ),
                         );
                       },
                       icon: const Icon(Icons.download_rounded),
@@ -361,7 +391,11 @@ class _UserCard extends StatelessWidget {
                 CircleAvatar(
                   radius: 24,
                   backgroundColor: Colors.grey[200],
-                  backgroundImage: user.photoUrl != null ? NetworkImage(user.photoUrl!) : null,
+                  backgroundImage: user.photoUrl != null
+                      ? (user.photoUrl!.startsWith('http')
+                          ? NetworkImage(user.photoUrl!)
+                          : FileImage(File(user.photoUrl!)) as ImageProvider)
+                      : null,
                   child: user.photoUrl == null
                       ? const Icon(Icons.person, color: Colors.grey)
                       : null,

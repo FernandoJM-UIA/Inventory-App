@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:inventory_ibero/features/master_data/presentation/controllers/master_data_controller.dart';
@@ -29,6 +31,9 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
   String? _selectedLocation;
   String? _selectedUnit;
   AssetStatus _selectedStatus = AssetStatus.available;
+  String? _selectedImagePath;
+
+  final ImagePicker _picker = ImagePicker();
 
   final List<String> _units = ['Piece', 'Box', 'Unit', 'Set'];
 
@@ -147,6 +152,49 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
     _toastEntry = null;
   }
 
+  Future<void> _pickImage() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Wrap(
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Gallery'),
+                onTap: () {
+                  _getImage(ImageSource.gallery);
+                  Navigator.of(context).pop();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera),
+                title: const Text('Camera'),
+                onTap: () {
+                  _getImage(ImageSource.camera);
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _getImage(ImageSource source) async {
+    try {
+      final XFile? image = await _picker.pickImage(source: source);
+      if (image != null) {
+        setState(() {
+          _selectedImagePath = image.path;
+        });
+      }
+    } catch (e) {
+      _showToast('Failed to pick image: $e', isSuccess: false);
+    }
+  }
+
   Future<void> _saveAsset() async {
     if (!_formKey.currentState!.validate()) {
       _showToast("Please check the fields", isSuccess: false);
@@ -169,7 +217,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
       createdAt: widget.existingAsset?.createdAt ?? DateTime.now(),
       assignedUserId: _assignedUserController.text.trim().isEmpty ? null : _assignedUserController.text.trim(),
       assignedDate: widget.existingAsset?.assignedDate ?? (_selectedStatus == AssetStatus.assigned ? DateTime.now() : null),
-      imageUrl: widget.existingAsset?.imageUrl ?? 'https://placehold.co/600x400/png',
+      imageUrl: _selectedImagePath ?? widget.existingAsset?.imageUrl ?? '',
     );
 
     try {
@@ -243,46 +291,62 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> with SingleTi
                 padding: const EdgeInsets.all(20),
                 children: [
                   // Image Upload Area
-                  Container(
-                    height: 180,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.grey[300]!,
-                        style: BorderStyle.solid, // Dashed border requires custom painter, solid is fine for now or use DottedBorder package if available
-                        width: 1,
+                  GestureDetector(
+                    onTap: _pickImage,
+                    child: Container(
+                      height: 180,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.grey[300]!,
+                          style: BorderStyle.solid,
+                          width: 1,
+                        ),
+                        image: _selectedImagePath != null
+                            ? DecorationImage(
+                                image: FileImage(File(_selectedImagePath!)),
+                                fit: BoxFit.cover,
+                              )
+                            : (widget.existingAsset?.imageUrl.isNotEmpty == true)
+                                ? DecorationImage(
+                                    image: NetworkImage(widget.existingAsset!.imageUrl),
+                                    fit: BoxFit.cover,
+                                  )
+                                : null,
                       ),
-                    ),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.05),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(Icons.camera_alt, size: 32, color: Color(0xFFE53935)),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            "Tap to upload image",
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
+                      child: (_selectedImagePath == null && (widget.existingAsset?.imageUrl.isEmpty ?? true))
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.05),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(Icons.camera_alt, size: 32, color: Color(0xFFE53935)),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    "Tap to upload image",
+                                    style: TextStyle(
+                                      color: Colors.grey[600],
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 24),

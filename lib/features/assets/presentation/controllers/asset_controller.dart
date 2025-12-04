@@ -32,14 +32,59 @@ class AssetController extends StateNotifier<AssetState> {
     loadAssets();
   }
 
-  Future<void> loadAssets({AssetStatus? status, String? locationId}) async {
+  Future<void> loadAssets({AssetStatus? status, String? locationId, String? searchQuery, bool sortAscending = false}) async {
     state = const AssetLoading();
     try {
-      final assets = await _repository.getAssets(status: status, locationId: locationId);
+      var assets = await _repository.getAssets(status: status, locationId: locationId);
+      
+      if (searchQuery != null && searchQuery.isNotEmpty) {
+        final query = searchQuery.toLowerCase();
+        assets = assets.where((a) {
+          return a.name.toLowerCase().contains(query) ||
+                 a.uiaNumber.toLowerCase().contains(query) ||
+                 a.serialNumber.toLowerCase().contains(query);
+        }).toList();
+      }
+
+      // Sort by Created Date
+      assets.sort((a, b) {
+        if (sortAscending) {
+          return a.createdAt.compareTo(b.createdAt);
+        } else {
+          return b.createdAt.compareTo(a.createdAt);
+        }
+      });
+
       state = AssetLoaded(assets);
     } catch (e) {
       state = AssetError(e.toString());
     }
+  }
+
+  Future<void> sortAssets(bool ascending) async {
+    // We need to keep track of current filters. For now, we'll reload.
+    // Ideally, state should hold the filter params.
+    // Assuming the UI re-calls loadAssets with all params, or we just sort the current loaded list if possible.
+    // But to be safe and consistent with previous implementation:
+    if (state is AssetLoaded) {
+       final currentAssets = (state as AssetLoaded).assets;
+       final sortedAssets = List<Asset>.from(currentAssets);
+       sortedAssets.sort((a, b) {
+        if (ascending) {
+          return a.createdAt.compareTo(b.createdAt);
+        } else {
+          return b.createdAt.compareTo(a.createdAt);
+        }
+      });
+      state = AssetLoaded(sortedAssets);
+    }
+  }
+
+  Future<void> searchAssets(String query) async {
+    // Re-load with current filters (if any) + new query
+    // Note: Ideally we should keep track of current filters in the state or controller
+    // For now, we'll just reload with the query, assuming filters are handled by the UI calling loadAssets
+    await loadAssets(searchQuery: query);
   }
 
   Future<void> addAsset(Asset asset) async {
