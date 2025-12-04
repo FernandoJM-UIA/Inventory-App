@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../domain/entities/asset_history_log.dart';
+import '../../../user_management/presentation/providers/user_providers.dart';
+import '../../../auth/domain/entities/user.dart';
 
-class AssetHistoryDetailsScreen extends StatelessWidget {
+class AssetHistoryDetailsScreen extends ConsumerWidget {
   final AssetHistoryLog log;
 
   const AssetHistoryDetailsScreen({super.key, required this.log});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final performedByUserAsync = ref.watch(userProvider(log.performedByUserId));
+    final targetUserAsync = log.targetUserId != null 
+        ? ref.watch(userProvider(log.targetUserId!)) 
+        : null;
+
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
@@ -114,6 +122,7 @@ class AssetHistoryDetailsScreen extends StatelessWidget {
             _buildUserSection(
               context,
               label: 'PERFORMED BY',
+              userAsync: performedByUserAsync,
               userId: log.performedByUserId,
               icon: Icons.person,
               iconColor: Colors.blue,
@@ -125,6 +134,7 @@ class AssetHistoryDetailsScreen extends StatelessWidget {
               _buildUserSection(
                 context,
                 label: 'AFFECTED USER',
+                userAsync: targetUserAsync!,
                 userId: log.targetUserId!,
                 icon: Icons.person_outline,
                 iconColor: Colors.orange,
@@ -139,6 +149,7 @@ class AssetHistoryDetailsScreen extends StatelessWidget {
   Widget _buildUserSection(
     BuildContext context, {
     required String label,
+    required AsyncValue<User?> userAsync,
     required String userId,
     required IconData icon,
     required Color iconColor,
@@ -181,26 +192,30 @@ class AssetHistoryDetailsScreen extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      userId, // Displaying ID as name is not available in log
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                child: userAsync.when(
+                  data: (user) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user != null ? '${user.firstName} ${user.lastName}' : 'Unknown User',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'User ID',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[500],
+                      const SizedBox(height: 2),
+                      Text(
+                        user?.email ?? userId,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[500],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                  loading: () => const Text('Loading...'),
+                  error: (_, __) => Text('Error loading user: $userId'),
                 ),
               ),
             ],

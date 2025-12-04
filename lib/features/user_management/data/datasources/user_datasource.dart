@@ -6,6 +6,7 @@ abstract class UserDataSource {
   Future<void> createUser(UserModel user);
   Future<void> updateUser(UserModel user);
   Future<void> deleteUser(String id);
+  Future<UserModel?> getUserById(String id);
 }
 
 class UserMockDataSource implements UserDataSource {
@@ -83,6 +84,17 @@ class UserMockDataSource implements UserDataSource {
         levelId: user.levelId,
         isActive: false,
       );
+
+    }
+  }
+
+  @override
+  Future<UserModel?> getUserById(String id) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    try {
+      return _users.firstWhere((u) => u.id == id && u.isActive);
+    } catch (_) {
+      return null;
     }
   }
 }

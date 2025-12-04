@@ -61,4 +61,19 @@ class UserModel extends User {
       isActive: user.isActive,
     );
   }
+
+  User toEntity() {
+    return User(
+      id: id,
+      email: email,
+      firstName: firstName,
+      lastName: lastName,
+      role: role,
+      photoUrl: photoUrl,
+      departmentId: departmentId,
+      buildingId: buildingId,
+      levelId: levelId,
+      isActive: isActive,
+    );
+  }
 }

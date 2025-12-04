@@ -296,6 +296,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'user_list_fab',
         onPressed: () {
           Navigator.push(
             context,

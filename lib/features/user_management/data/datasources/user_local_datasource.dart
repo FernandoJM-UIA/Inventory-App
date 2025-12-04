@@ -157,4 +157,19 @@ class UserLocalDataSource implements UserDataSource {
       await _saveUsers(allUsers);
     }
   }
+  @override
+  Future<UserModel?> getUserById(String id) async {
+    await _ensureInitialized();
+    final usersString = await _storage.getString(_usersKey);
+    if (usersString == null) return null;
+
+    final List<dynamic> jsonList = jsonDecode(usersString);
+    final users = jsonList.map((json) => UserModel.fromJson(json)).toList();
+
+    try {
+      return users.firstWhere((u) => u.id == id && u.isActive);
+    } catch (_) {
+      return null;
+    }
+  }
 }

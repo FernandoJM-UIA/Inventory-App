@@ -327,6 +327,7 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
       floatingActionButton: isGuest
           ? null
           : FloatingActionButton(
+              heroTag: 'asset_list_fab',
               onPressed: () {
                 Navigator.push(
                   context,

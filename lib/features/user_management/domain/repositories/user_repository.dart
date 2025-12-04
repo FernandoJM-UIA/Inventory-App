@@ -5,4 +5,5 @@ abstract class UserRepository {
   Future<void> createUser(User user);
   Future<void> updateUser(User user);
   Future<void> deleteUser(String id); // Soft delete
+  Future<User?> getUserById(String id);
 }

@@ -5,6 +5,7 @@ import 'package:inventory_ibero/features/user_management/data/datasources/user_d
 import 'package:inventory_ibero/features/user_management/data/datasources/user_local_datasource.dart';
 import '../../../../core/providers/storage_providers.dart';
 import '../controllers/user_controller.dart';
+import '../../../auth/domain/entities/user.dart';
 
 final userDataSourceProvider = Provider<UserDataSource>((ref) {
   final storage = ref.watch(localStorageServiceProvider);
@@ -17,4 +18,9 @@ final userRepositoryProvider = Provider<UserRepository>((ref) {
 
 final userControllerProvider = StateNotifierProvider<UserController, UserState>((ref) {
   return UserController(ref.watch(userRepositoryProvider));
+});
+
+final userProvider = FutureProvider.family<User?, String>((ref, userId) async {
+  final repository = ref.watch(userRepositoryProvider);
+  return repository.getUserById(userId);
 });

@@ -27,4 +27,10 @@ class UserRepositoryImpl implements UserRepository {
   Future<void> deleteUser(String id) async {
     await dataSource.deleteUser(id);
   }
+
+  @override
+  Future<User?> getUserById(String id) async {
+    final userModel = await dataSource.getUserById(id);
+    return userModel?.toEntity();
+  }
 }

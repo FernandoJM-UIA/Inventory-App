@@ -8,6 +8,9 @@ import 'package:inventory_ibero/features/user_management/presentation/providers/
 import 'package:intl/intl.dart';
 import 'package:inventory_ibero/features/assets/domain/entities/asset_history_log.dart';
 
+import 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart';
+import 'package:inventory_ibero/features/assets/presentation/screens/asset_form_screen.dart';
+import 'package:inventory_ibero/features/assets/presentation/controllers/asset_controller.dart';
 
 class DashboardHomeScreen extends ConsumerStatefulWidget {
   const DashboardHomeScreen({super.key});
@@ -148,11 +151,65 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
   Future<void> _handleScan() async {
     final scanner = ref.read(scannerServiceProvider);
     final code = await scanner.scanBarcode(context);
+    
     if (code != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Scanned: $code')),
-      );
+      final assetState = ref.read(assetControllerProvider);
+      bool assetExists = false;
+      
+      if (assetState is AssetLoaded) {
+        assetExists = assetState.assets.any((a) => a.uiaNumber == code || a.serialNumber == code || a.id == code);
+      }
+
+      if (assetExists) {
+        // Navigate to AssetListScreen with search query
+        // Since we can't easily switch tabs from here without a callback or provider,
+        // we'll push the AssetListScreen directly.
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => Scaffold(
+              appBar: AppBar(title: const Text('Asset Search')),
+              body: AssetListScreen(key: ValueKey(code), initialSearchQuery: code),
+            ),
+          ),
+        );
+      } else {
+        _showAssetNotFoundDialog(code);
+      }
     }
+  }
+
+  Future<void> _showAssetNotFoundDialog(String code) async {
+    return showDialog<void>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Asset Not Found'),
+          content: Text('No asset found with code "$code".\n\nWould you like to add a new asset with this UIA Number?'),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE53935)),
+              child: const Text('Add Asset'),
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => AssetFormScreen(initialUiaNumber: code),
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
   }
 
 
