@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventory_ibero/features/assets/presentation/providers/asset_providers.dart';
 import 'package:inventory_ibero/features/auth/presentation/providers/auth_providers.dart';
 import 'package:inventory_ibero/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:inventory_ibero/features/user_management/presentation/providers/user_providers.dart';
 
 class DashboardHomeScreen extends ConsumerStatefulWidget {
   const DashboardHomeScreen({super.key});
@@ -29,9 +30,12 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
   Future<void> _loadStats() async {
     try {
       final stats = await ref.read(assetRepositoryProvider).getAssetStats();
+      final users = await ref.read(userRepositoryProvider).getUsers();
+      
       if (mounted) {
         setState(() {
           _stats = stats;
+          _stats['users'] = users.length;
           _isLoading = false;
         });
       }
@@ -276,6 +280,13 @@ class _DashboardHomeScreenState extends ConsumerState<DashboardHomeScreen> {
           color: const Color(0xFFE53935),
           backgroundColor: Colors.white,
           isAlert: true,
+        ),
+        _StatCard(
+          title: "Total Users",
+          value: "${_stats['users'] ?? 0}",
+          icon: Icons.people,
+          color: Colors.purple,
+          backgroundColor: Colors.white,
         ),
       ],
     );
