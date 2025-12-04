@@ -13,6 +13,7 @@ import '../../../../features/auth/presentation/providers/auth_providers.dart';
 import '../../../../features/auth/presentation/controllers/auth_controller.dart';
 
 import 'user_form_screen.dart';
+import 'user_details_screen.dart';
 
 class UserListScreen extends ConsumerStatefulWidget {
   const UserListScreen({super.key});
@@ -352,7 +353,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => UserFormScreen(user: user),
+                builder: (_) => UserDetailsScreen(user: user),
               ),
             );
           },

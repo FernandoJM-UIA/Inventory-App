@@ -156,6 +156,11 @@ class AssetRepositoryImpl implements AssetRepository {
 
   @override
   Future<void> returnAsset(String assetId, String notes) async {
+    await updateAssetStatus(assetId, AssetStatus.available, notes);
+  }
+
+  @override
+  Future<void> updateAssetStatus(String assetId, AssetStatus newStatus, String notes) async {
     try {
       final currentUser = await authRepository.getCurrentUser();
       if (currentUser == null) throw const ServerFailure('User not logged in');
@@ -174,13 +179,14 @@ class AssetRepositoryImpl implements AssetRepository {
         sectionId: asset.sectionId,
         locationId: asset.locationId,
         unitOfMeasureId: asset.unitOfMeasureId,
-        status: AssetStatus.available,
-        assignedUserId: null, // Clear assignment
-        assignedDate: null,
-        deadlineDate: null,
+        status: newStatus,
+        assignedUserId: newStatus == AssetStatus.assigned ? asset.assignedUserId : null,
+        authorizerName: asset.authorizerName,
+        assignedDate: newStatus == AssetStatus.assigned ? asset.assignedDate : null,
+        deadlineDate: newStatus == AssetStatus.assigned ? asset.deadlineDate : null,
         imageUrl: asset.imageUrl,
         createdAt: asset.createdAt,
-        customNotes: asset.customNotes,
+        customNotes: notes.isNotEmpty ? notes : asset.customNotes,
       );
 
       await dataSource.updateAsset(AssetModel.fromEntity(updatedAsset));
@@ -189,16 +195,18 @@ class AssetRepositoryImpl implements AssetRepository {
       final log = AssetHistoryLog(
         id: const Uuid().v4(),
         assetId: asset.id,
-        action: AssetAction.returned,
+        action: newStatus == AssetStatus.maintenance 
+            ? AssetAction.maintenance 
+            : (newStatus == AssetStatus.assigned ? AssetAction.assigned : AssetAction.returned),
         performedByUserId: currentUser.id,
-        targetUserId: asset.assignedUserId, // The user who had it
+        targetUserId: asset.assignedUserId,
         timestamp: DateTime.now(),
-        notes: notes.isNotEmpty ? 'Returned: $notes' : 'Asset Returned to Stock',
+        notes: notes.isNotEmpty ? 'Status Update: $notes' : 'Status Updated to ${newStatus.toString().split('.').last}',
       );
       await logHistory(log);
 
     } catch (e) {
-      throw const ServerFailure('Failed to return asset');
+      throw const ServerFailure('Failed to update asset status');
     }
   }
 

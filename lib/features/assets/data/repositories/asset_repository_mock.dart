@@ -6,17 +6,88 @@ import '../../domain/repositories/asset_repository.dart';
 class AssetRepositoryMock implements AssetRepository {
   @override
   Future<void> batchAssignAssets(List<String> assetIds, String userId, DateTime? deadline, String notes) async {
-    // Mock implementation
+    await Future.delayed(const Duration(milliseconds: 500));
+    for (final id in assetIds) {
+      final index = _assets.indexWhere((a) => a.id == id);
+      if (index != -1) {
+        final asset = _assets[index];
+        _assets[index] = Asset(
+          id: asset.id,
+          name: asset.name,
+          serialNumber: asset.serialNumber,
+          uiaNumber: asset.uiaNumber,
+          sectionId: asset.sectionId,
+          locationId: asset.locationId,
+          unitOfMeasureId: asset.unitOfMeasureId,
+          status: AssetStatus.assigned,
+          assignedUserId: userId,
+          authorizerName: asset.authorizerName,
+          assignedDate: DateTime.now(),
+          deadlineDate: deadline,
+          imageUrl: asset.imageUrl,
+          createdAt: asset.createdAt,
+          customNotes: notes.isNotEmpty ? notes : asset.customNotes,
+        );
+        
+        _history.add(AssetHistoryLog(
+          id: 'log-${DateTime.now().millisecondsSinceEpoch}-$id',
+          assetId: id,
+          action: AssetAction.assigned,
+          timestamp: DateTime.now(),
+          performedByUserId: userId,
+          notes: notes,
+        ));
+      }
+    }
+    _emit();
   }
 
   @override
   Future<void> returnAsset(String assetId, String notes) async {
-    // Mock implementation
+    await updateAssetStatus(assetId, AssetStatus.available, notes);
+  }
+
+  @override
+  Future<void> updateAssetStatus(String assetId, AssetStatus newStatus, String notes) async {
+    await Future.delayed(const Duration(milliseconds: 500));
+    final index = _assets.indexWhere((a) => a.id == assetId);
+    if (index != -1) {
+      final asset = _assets[index];
+      _assets[index] = Asset(
+        id: asset.id,
+        name: asset.name,
+        serialNumber: asset.serialNumber,
+        uiaNumber: asset.uiaNumber,
+        sectionId: asset.sectionId,
+        locationId: asset.locationId,
+        unitOfMeasureId: asset.unitOfMeasureId,
+        status: newStatus,
+        assignedUserId: newStatus == AssetStatus.assigned ? asset.assignedUserId : null,
+        authorizerName: asset.authorizerName,
+        assignedDate: newStatus == AssetStatus.assigned ? asset.assignedDate : null,
+        deadlineDate: newStatus == AssetStatus.assigned ? asset.deadlineDate : null,
+        imageUrl: asset.imageUrl,
+        createdAt: asset.createdAt,
+        customNotes: notes.isNotEmpty ? notes : asset.customNotes,
+      );
+      
+      _history.add(AssetHistoryLog(
+          id: 'log-${DateTime.now().millisecondsSinceEpoch}',
+          assetId: assetId,
+          action: newStatus == AssetStatus.maintenance 
+              ? AssetAction.maintenance 
+              : (newStatus == AssetStatus.assigned ? AssetAction.assigned : AssetAction.returned),
+          timestamp: DateTime.now(),
+          performedByUserId: 'current-user',
+          notes: notes,
+        ));
+      _emit();
+    }
   }
 
   @override
   Future<List<Asset>> getAssetsByUserId(String userId) async {
-    return [];
+    return _assets.where((a) => a.assignedUserId == userId).toList();
   }
 
   @override

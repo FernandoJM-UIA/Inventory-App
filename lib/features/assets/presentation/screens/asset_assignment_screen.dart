@@ -7,14 +7,14 @@ import '../../domain/entities/asset.dart';
 import '../controllers/asset_controller.dart';
 import '../providers/asset_providers.dart';
 
-class BatchAssignmentScreen extends ConsumerStatefulWidget {
-  const BatchAssignmentScreen({super.key});
+class AssetAssignmentScreen extends ConsumerStatefulWidget {
+  const AssetAssignmentScreen({super.key});
 
   @override
-  ConsumerState<BatchAssignmentScreen> createState() => _BatchAssignmentScreenState();
+  ConsumerState<AssetAssignmentScreen> createState() => _AssetAssignmentScreenState();
 }
 
-class _BatchAssignmentScreenState extends ConsumerState<BatchAssignmentScreen> {
+class _AssetAssignmentScreenState extends ConsumerState<AssetAssignmentScreen> {
   final _formKey = GlobalKey<FormState>();
   final Set<String> _selectedAssetIds = {};
   String? _selectedUserId;
@@ -83,6 +83,7 @@ class _BatchAssignmentScreenState extends ConsumerState<BatchAssignmentScreen> {
     });
 
     try {
+      // 1. Assign Assets (Updates Asset Status & History)
       await ref.read(assetControllerProvider.notifier).batchAssignAssets(
             _selectedAssetIds.toList(),
             _selectedUserId!,
@@ -91,7 +92,7 @@ class _BatchAssignmentScreenState extends ConsumerState<BatchAssignmentScreen> {
           );
 
       if (mounted) {
-        _showToast('Batch assignment complete', isSuccess: true);
+        _showToast('Assets assigned successfully', isSuccess: true);
         setState(() {
           _selectedAssetIds.clear();
           _selectedUserId = null;
@@ -144,7 +145,7 @@ class _BatchAssignmentScreenState extends ConsumerState<BatchAssignmentScreen> {
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: const Text(
-          'Batch Assignment',
+          'Assign Assets',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,

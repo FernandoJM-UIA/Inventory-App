@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../domain/entities/asset.dart';
 import '../../domain/repositories/asset_repository.dart';
 import '../../data/repositories/asset_repository_impl.dart';
 import '../../data/datasources/asset_datasource.dart';
@@ -33,4 +34,9 @@ final assetControllerProvider = StateNotifierProvider<AssetController, AssetStat
 final historyControllerProvider = StateNotifierProvider<HistoryController, HistoryState>((ref) {
   final repository = ref.watch(assetRepositoryProvider);
   return HistoryController(repository);
+});
+
+final userAssetsProvider = FutureProvider.family<List<Asset>, String>((ref, userId) async {
+  final repository = ref.watch(assetRepositoryProvider);
+  return repository.getAssetsByUserId(userId);
 });

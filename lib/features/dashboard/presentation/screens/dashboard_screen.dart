@@ -7,7 +7,7 @@ import '../../../../features/auth/presentation/providers/auth_providers.dart';
 import '../../../../features/auth/presentation/controllers/auth_controller.dart';
 import '../../../../features/auth/domain/entities/user.dart';
 
-import 'package:inventory_ibero/features/assets/presentation/screens/batch_assignment_screen.dart';
+import 'package:inventory_ibero/features/assets/presentation/screens/asset_assignment_screen.dart';
 import 'dashboard_home_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -25,7 +25,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     const AssetListScreen(),
     const _PlaceholderScreen(title: "Scan Asset"), // Placeholder for Scan
     const UserListScreen(),
-    const BatchAssignmentScreen(),
+    const AssetAssignmentScreen(),
   ];
 
   void _onItemTapped(int index, bool isGuest) {
@@ -117,7 +117,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
               const BottomNavigationBarItem(
                 icon: Icon(Icons.playlist_add_check),
-                label: 'Batch Assign',
+                label: 'Assign',
               ),
             ],
           ],

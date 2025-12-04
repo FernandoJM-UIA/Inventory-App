@@ -124,8 +124,12 @@ class AssetController extends StateNotifier<AssetState> {
   }
 
   Future<void> returnAsset(String assetId, String notes) async {
+    await updateAssetStatus(assetId, AssetStatus.available, notes);
+  }
+
+  Future<void> updateAssetStatus(String assetId, AssetStatus newStatus, String notes) async {
     try {
-      await _repository.returnAsset(assetId, notes);
+      await _repository.updateAssetStatus(assetId, newStatus, notes);
       await loadAssets();
     } catch (e) {
       state = AssetError(e.toString());

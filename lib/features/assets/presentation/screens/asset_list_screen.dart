@@ -9,6 +9,7 @@ import '../providers/asset_providers.dart';
 import '../controllers/asset_controller.dart';
 import 'asset_history_list_screen.dart';
 import 'asset_form_screen.dart';
+import '../widgets/asset_action_dialog.dart';
 
 import '../../../../core/services/export_service.dart';
 import '../../../../features/auth/presentation/providers/auth_providers.dart';
@@ -372,6 +373,12 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
           onDelete: () {
             _showDeleteConfirmation(context, asset);
           },
+          onUpdateStatus: () {
+            showDialog(
+              context: context,
+              builder: (_) => AssetActionDialog(asset: asset),
+            );
+          },
           onTap: () {
             Navigator.push(
               context,
@@ -427,12 +434,22 @@ class _AssetListScreenState extends ConsumerState<AssetListScreen> {
                             );
                           },
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.delete, size: 20, color: Colors.red),
-                          onPressed: () {
-                             _showDeleteConfirmation(context, asset);
-                          },
-                        ),
+                          IconButton(
+                            icon: const Icon(Icons.delete, size: 20, color: Colors.red),
+                            onPressed: () {
+                               _showDeleteConfirmation(context, asset);
+                            },
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.published_with_changes, size: 20, color: Colors.orange),
+                            tooltip: 'Update Status',
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (_) => AssetActionDialog(asset: asset),
+                              );
+                            },
+                          ),
                       ],
                     ),
                   ),
@@ -552,6 +569,7 @@ class _AssetCard extends StatelessWidget {
   final ValueChanged<bool?>? onSelect;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onUpdateStatus;
 
   const _AssetCard({
     required this.asset,
@@ -563,6 +581,7 @@ class _AssetCard extends StatelessWidget {
     this.onSelect,
     this.onEdit,
     this.onDelete,
+    this.onUpdateStatus,
   });
 
   @override
@@ -675,6 +694,13 @@ class _AssetCard extends StatelessWidget {
                             child: const Padding(
                               padding: EdgeInsets.all(4),
                               child: Icon(Icons.delete, size: 18, color: Colors.red),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: onUpdateStatus,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.published_with_changes, size: 18, color: Colors.orange),
                             ),
                           ),
                         ],
