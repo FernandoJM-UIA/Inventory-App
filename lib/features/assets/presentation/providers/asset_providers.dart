@@ -36,6 +36,11 @@ final historyControllerProvider = StateNotifierProvider<HistoryController, Histo
   return HistoryController(repository);
 });
 
+final userHistoryControllerProvider = StateNotifierProvider<HistoryController, HistoryState>((ref) {
+  final repository = ref.watch(assetRepositoryProvider);
+  return HistoryController(repository);
+});
+
 final userAssetsProvider = FutureProvider.family<List<Asset>, String>((ref, userId) async {
   final repository = ref.watch(assetRepositoryProvider);
   return repository.getAssetsByUserId(userId);

@@ -253,4 +253,9 @@ class AssetRepositoryMock implements AssetRepository {
   Future<void> logHistory(AssetHistoryLog log) async {
     _history.add(log);
   }
+
+  @override
+  Future<List<AssetHistoryLog>> getHistoryByUserId(String userId) async {
+    return _history.where((log) => log.performedByUserId == userId || log.targetUserId == userId).toList();
+  }
 }

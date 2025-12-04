@@ -381,7 +381,7 @@ class _UserListScreenState extends ConsumerState<UserListScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => UserFormScreen(user: user),
+                    builder: (_) => UserDetailsScreen(user: user),
                   ),
                 );
               },

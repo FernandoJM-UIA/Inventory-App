@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:uuid/uuid.dart';
+
 import '../../../../core/services/local_storage_service.dart';
 import '../../domain/entities/asset.dart';
 
@@ -20,42 +20,83 @@ class AssetLocalDataSource implements AssetDataSource {
       // Populate with mock data
       final mockAssets = [
         AssetModel(
-          id: const Uuid().v4(),
-          name: 'MacBook Pro M3',
+          id: '1',
+          name: 'MacBook Pro 16" M3 Max',
           serialNumber: 'C02XYZ123',
           uiaNumber: 'UIA-2024-001',
-          sectionId: 'sec1',
-          locationId: 'loc1',
-          unitOfMeasureId: 'uom1',
-          status: AssetStatus.available,
-          imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca4?auto=format&fit=crop&q=80&w=1000',
-          createdAt: DateTime.now().subtract(const Duration(days: 30)),
-        ),
-        AssetModel(
-          id: const Uuid().v4(),
-          name: 'Dell XPS 15',
-          serialNumber: 'DL-456-ABC',
-          uiaNumber: 'UIA-2024-002',
-          sectionId: 'sec1',
-          locationId: 'loc2',
-          unitOfMeasureId: 'uom1',
+          sectionId: 'SEC-IT',
+          locationId: 'LOC-HQ-01',
+          unitOfMeasureId: 'UNIT-PCS',
           status: AssetStatus.assigned,
-          assignedUserId: 'u1', // Mock User ID
-          assignedDate: DateTime.now().subtract(const Duration(days: 5)),
-          imageUrl: 'https://images.unsplash.com/photo-1593642632823-8f78536788c6?auto=format&fit=crop&q=80&w=1000',
+          assignedUserId: 'USER-001',
+          authorizerName: 'System Admin',
+          assignedDate: DateTime.now().subtract(const Duration(days: 45)),
+          imageUrl: 'https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/mbp16-spaceblack-select-202310?wid=904&hei=840&fmt=jpeg&qlt=90&.v=1697311054290',
           createdAt: DateTime.now().subtract(const Duration(days: 60)),
         ),
         AssetModel(
-          id: const Uuid().v4(),
-          name: 'Projector Epson',
-          serialNumber: 'EPS-789-PRO',
+          id: '2',
+          name: 'Dell XPS 15 9530',
+          serialNumber: 'DELL-456-ABC',
+          uiaNumber: 'UIA-2024-002',
+          sectionId: 'SEC-ENG',
+          locationId: 'LOC-HQ-02',
+          unitOfMeasureId: 'UNIT-PCS',
+          status: AssetStatus.available,
+          imageUrl: 'https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/xps-notebooks/xps-15-9530/media-gallery/gray/notebook-xps-15-9530-gray-gallery-1.psd?fmt=png-alpha&pscan=auto&scl=1&hei=402&wid=536&qlt=100,1&resMode=sharp2&size=536,402&chrss=full',
+          createdAt: DateTime.now().subtract(const Duration(days: 50)),
+        ),
+        AssetModel(
+          id: '3',
+          name: 'LG UltraFine 5K Display',
+          serialNumber: 'LG-5K-789',
           uiaNumber: 'UIA-2024-003',
-          sectionId: 'sec2',
-          locationId: 'loc3',
-          unitOfMeasureId: 'uom2',
+          sectionId: 'SEC-DES',
+          locationId: 'LOC-HQ-01',
+          unitOfMeasureId: 'UNIT-PCS',
+          status: AssetStatus.assigned,
+          assignedUserId: 'USER-002',
+          authorizerName: 'System Admin',
+          assignedDate: DateTime.now().subtract(const Duration(days: 10)),
+          imageUrl: 'https://www.apple.com/v/displays/a/images/overview/compare/pro_display_xdr__co043514006u_large.jpg',
+          createdAt: DateTime.now().subtract(const Duration(days: 40)),
+        ),
+        AssetModel(
+          id: '4',
+          name: 'iPhone 15 Pro Max',
+          serialNumber: 'IPH-15-001',
+          uiaNumber: 'UIA-2024-004',
+          sectionId: 'SEC-MOB',
+          locationId: 'LOC-REMOTE',
+          unitOfMeasureId: 'UNIT-PCS',
           status: AssetStatus.maintenance,
-          imageUrl: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&q=80&w=1000',
+          imageUrl: 'https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-15-pro-finish-select-202309-6-7inch-naturaltitanium?wid=5120&hei=2880&fmt=p-jpg&qlt=80&.v=1692845761595',
+          createdAt: DateTime.now().subtract(const Duration(days: 90)),
+          customNotes: 'Screen cracked, sent for repair',
+        ),
+        AssetModel(
+          id: '5',
+          name: 'Herman Miller Aeron Chair',
+          serialNumber: 'HM-AER-001',
+          uiaNumber: 'UIA-2024-005',
+          sectionId: 'SEC-OPS',
+          locationId: 'LOC-HQ-03',
+          unitOfMeasureId: 'UNIT-PCS',
+          status: AssetStatus.available,
+          imageUrl: 'https://s7d2.scene7.com/is/image/hermanmiller/200127_A_B_C_Size_Comparison?wid=800&hei=600&qlt=90,0',
           createdAt: DateTime.now().subtract(const Duration(days: 120)),
+        ),
+        AssetModel(
+          id: '6',
+          name: 'iPad Pro 12.9" M2',
+          serialNumber: 'IPAD-PRO-001',
+          uiaNumber: 'UIA-2024-006',
+          sectionId: 'SEC-DES',
+          locationId: 'LOC-HQ-01',
+          unitOfMeasureId: 'UNIT-PCS',
+          status: AssetStatus.available,
+          imageUrl: 'https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/ipad-pro-finish-select-202212-12-9inch-space-gray-wifi?wid=5120&hei=2880&fmt=p-jpg&qlt=80&.v=1670865950535',
+          createdAt: DateTime.now().subtract(const Duration(days: 15)),
         ),
       ];
       await _saveAssets(mockAssets);
@@ -138,5 +179,16 @@ class AssetLocalDataSource implements AssetDataSource {
     
     logs.add(log);
     await _saveHistory(logs);
+  }
+
+  @override
+  Future<List<AssetHistoryLogModel>> getHistoryByUserId(String userId) async {
+    final historyString = await _storage.getString(_historyKey);
+    if (historyString == null) return [];
+
+    final List<dynamic> jsonList = jsonDecode(historyString);
+    final logs = jsonList.map((json) => AssetHistoryLogModel.fromJson(json)).toList();
+    
+    return logs.where((l) => l.targetUserId == userId).toList();
   }
 }

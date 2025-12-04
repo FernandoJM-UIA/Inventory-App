@@ -237,4 +237,14 @@ class AssetRepositoryImpl implements AssetRepository {
       throw const ServerFailure('Failed to fetch stats');
     }
   }
+
+  @override
+  Future<List<AssetHistoryLog>> getHistoryByUserId(String userId) async {
+    try {
+      final models = await dataSource.getHistoryByUserId(userId);
+      return models;
+    } catch (e) {
+      throw const ServerFailure('Failed to fetch user history');
+    }
+  }
 }

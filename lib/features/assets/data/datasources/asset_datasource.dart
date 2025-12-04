@@ -8,5 +8,6 @@ abstract class AssetDataSource {
   Future<void> updateAsset(AssetModel asset);
   Future<void> deleteAsset(String id); // Added delete support
   Future<List<AssetHistoryLogModel>> getAssetHistory(String assetId);
+  Future<List<AssetHistoryLogModel>> getHistoryByUserId(String userId);
   Future<void> logHistory(AssetHistoryLogModel log);
 }

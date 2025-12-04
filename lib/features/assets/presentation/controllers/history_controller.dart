@@ -41,6 +41,18 @@ class HistoryController extends StateNotifier<HistoryState> {
     }
   }
 
+  Future<void> loadUserHistory(String userId) async {
+    state = const HistoryLoading();
+    try {
+      final logs = await _repository.getHistoryByUserId(userId);
+      // Sort by timestamp descending
+      logs.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      state = HistoryLoaded(logs);
+    } catch (e) {
+      state = HistoryError(e.toString());
+    }
+  }
+
   Future<void> addLog(AssetHistoryLog log) async {
     try {
       await _repository.logHistory(log);
