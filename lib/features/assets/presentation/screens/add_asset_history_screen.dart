@@ -4,6 +4,8 @@ import 'package:uuid/uuid.dart';
 import '../../domain/entities/asset_history_log.dart';
 // import '../controllers/history_controller.dart'; // Removed unused import
 import '../providers/asset_providers.dart';
+import '../../../../features/auth/presentation/providers/auth_providers.dart';
+import '../../../../features/auth/presentation/controllers/auth_controller.dart';
 
 class AddAssetHistoryScreen extends ConsumerStatefulWidget {
   final String assetId;
@@ -32,11 +34,14 @@ class _AddAssetHistoryScreenState extends ConsumerState<AddAssetHistoryScreen> {
         _isSubmitting = true;
       });
 
+      final authState = ref.read(authControllerProvider);
+      final userId = (authState is AuthAuthenticated) ? authState.user.id : 'UNKNOWN_USER';
+
       final newLog = AssetHistoryLog(
         id: const Uuid().v4(),
         assetId: widget.assetId,
         action: _selectedAction,
-        performedByUserId: 'CURRENT-USER-ID', // Mocked ID
+        performedByUserId: userId,
         timestamp: DateTime.now(),
         notes: _notesController.text,
       );

@@ -27,7 +27,23 @@ class AuthError extends AuthState {
 class AuthController extends StateNotifier<AuthState> {
   final AuthRepository _repository;
 
-  AuthController(this._repository) : super(const AuthInitial());
+  AuthController(this._repository) : super(const AuthInitial()) {
+    checkSession();
+  }
+
+  Future<void> checkSession() async {
+    state = const AuthLoading();
+    try {
+      final user = await _repository.getCurrentUser();
+      if (user != null) {
+        state = AuthAuthenticated(user);
+      } else {
+        state = const AuthInitial();
+      }
+    } catch (e) {
+      state = const AuthInitial();
+    }
+  }
 
   Future<void> login(String email, String password) async {
     state = const AuthLoading();
