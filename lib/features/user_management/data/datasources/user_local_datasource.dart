@@ -1,0 +1,134 @@
+import 'dart:convert';
+import '../../../../core/services/local_storage_service.dart';
+import '../../../../features/auth/data/models/user_model.dart';
+import '../../../../features/auth/domain/entities/user.dart';
+import 'user_datasource.dart';
+
+class UserLocalDataSource implements UserDataSource {
+  final LocalStorageService _storage;
+  static const String _usersKey = 'users_data';
+
+  UserLocalDataSource(this._storage);
+
+  Future<void> _ensureInitialized() async {
+    final usersString = await _storage.getString(_usersKey);
+    if (usersString == null) {
+      // Populate with mock data
+      final mockUsers = [
+        const UserModel(
+          id: 'usr-100',
+          email: 'alice@example.com',
+          firstName: 'Alice',
+          lastName: 'Engineer',
+          role: UserRole.employee,
+          departmentId: '1', // Matches MasterData mock ID '1' (Engineering)
+          buildingId: '3',   // Matches MasterData mock ID '3' (Headquarters)
+          isActive: true,
+        ),
+        const UserModel(
+          id: 'usr-101',
+          email: 'bob@admin.com',
+          firstName: 'Bob',
+          lastName: 'Manager',
+          role: UserRole.admin,
+          isActive: true,
+        ),
+        const UserModel(
+          id: 'usr-102',
+          email: 'charlie@guest.com',
+          firstName: 'Charlie',
+          lastName: 'Guest',
+          role: UserRole.guest,
+          isActive: true,
+        ),
+      ];
+      await _saveUsers(mockUsers);
+    }
+  }
+
+  Future<void> _saveUsers(List<UserModel> users) async {
+    final jsonList = users.map((u) => u.toJson()).toList();
+    await _storage.saveString(_usersKey, jsonEncode(jsonList));
+  }
+
+  @override
+  Future<List<UserModel>> getUsers({String? departmentId, String? searchQuery}) async {
+    await _ensureInitialized();
+    final usersString = await _storage.getString(_usersKey);
+    if (usersString == null) return [];
+
+    final List<dynamic> jsonList = jsonDecode(usersString);
+    var users = jsonList.map((json) => UserModel.fromJson(json)).toList();
+
+    return users.where((u) {
+      if (!u.isActive) return false;
+      if (departmentId != null && u.departmentId != departmentId) return false;
+      if (searchQuery != null && searchQuery.isNotEmpty) {
+        final query = searchQuery.toLowerCase();
+        return u.firstName.toLowerCase().contains(query) ||
+            u.lastName.toLowerCase().contains(query) ||
+            u.email.toLowerCase().contains(query);
+      }
+      return true;
+    }).toList();
+  }
+
+  @override
+  Future<void> createUser(UserModel user) async {
+    // Actually get all raw users to append
+    final usersString = await _storage.getString(_usersKey);
+    List<UserModel> allUsers = [];
+    if (usersString != null) {
+      final List<dynamic> jsonList = jsonDecode(usersString);
+      allUsers = jsonList.map((json) => UserModel.fromJson(json)).toList();
+    }
+    
+    allUsers.add(user);
+    await _saveUsers(allUsers);
+  }
+
+  @override
+  Future<void> updateUser(UserModel user) async {
+    final usersString = await _storage.getString(_usersKey);
+    List<UserModel> allUsers = [];
+    if (usersString != null) {
+      final List<dynamic> jsonList = jsonDecode(usersString);
+      allUsers = jsonList.map((json) => UserModel.fromJson(json)).toList();
+    }
+
+    final index = allUsers.indexWhere((u) => u.id == user.id);
+    if (index != -1) {
+      allUsers[index] = user;
+      await _saveUsers(allUsers);
+    }
+  }
+
+  @override
+  Future<void> deleteUser(String id) async {
+    final usersString = await _storage.getString(_usersKey);
+    List<UserModel> allUsers = [];
+    if (usersString != null) {
+      final List<dynamic> jsonList = jsonDecode(usersString);
+      allUsers = jsonList.map((json) => UserModel.fromJson(json)).toList();
+    }
+
+    final index = allUsers.indexWhere((u) => u.id == id);
+    if (index != -1) {
+      final user = allUsers[index];
+      // Soft delete
+      allUsers[index] = UserModel(
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        photoUrl: user.photoUrl,
+        departmentId: user.departmentId,
+        buildingId: user.buildingId,
+        levelId: user.levelId,
+        isActive: false,
+      );
+      await _saveUsers(allUsers);
+    }
+  }
+}

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inventory_ibero/features/assets/presentation/screens/asset_list_screen.dart';
 import 'package:inventory_ibero/features/user_management/presentation/screens/user_list_screen.dart';
-import 'package:inventory_ibero/features/auth/presentation/providers/auth_providers.dart';
+
+import 'package:inventory_ibero/features/assets/presentation/screens/batch_assignment_screen.dart';
 import 'dashboard_home_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -20,7 +21,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     const AssetListScreen(),
     const _PlaceholderScreen(title: "Scan Asset"), // Placeholder for Scan
     const UserListScreen(),
-    const _PlaceholderScreen(title: "Settings"), // Placeholder for Settings
+    const BatchAssignmentScreen(),
   ];
 
   void _onItemTapped(int index) {
@@ -31,40 +32,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       );
       return;
     }
-    
-    if (index == 4) {
-      // Settings / Logout
-       _showLogoutDialog();
-       return;
-    }
 
     setState(() {
       _selectedIndex = index;
     });
   }
 
-  void _showLogoutDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              ref.read(authControllerProvider.notifier).logout();
-            },
-            child: const Text('Logout', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -112,8 +86,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               label: 'Users',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.settings_outlined),
-              label: 'Settings',
+              icon: Icon(Icons.playlist_add_check),
+              label: 'Batch Assign',
             ),
           ],
         ),

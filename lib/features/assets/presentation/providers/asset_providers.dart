@@ -2,14 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/repositories/asset_repository.dart';
 import '../../data/repositories/asset_repository_impl.dart';
 import '../../data/datasources/asset_datasource.dart';
-import '../../data/datasources/asset_in_memory_datasource.dart';
+import '../../data/datasources/asset_local_datasource.dart';
+import '../../../../core/providers/storage_providers.dart';
 import '../controllers/asset_controller.dart';
 import '../controllers/history_controller.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 
-// DataSource Provider - Easy to swap with Firebase later
+// DataSource Provider - Swapped to Local Storage
 final assetDataSourceProvider = Provider<AssetDataSource>((ref) {
-  return AssetInMemoryDataSource();
+  final storage = ref.watch(localStorageServiceProvider);
+  return AssetLocalDataSource(storage);
 });
 
 // Repository Provider
